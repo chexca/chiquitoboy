@@ -1,0 +1,152 @@
+// ============================================================================
+// ChiquitoVania — Jefe de Enmedio: La Meretérica (2 Guardia Civiles)
+// ============================================================================
+
+condemor GuardiaMereterica paparl Entidad {
+    rol: enterorl;
+    estado: enterorl;
+    estado_t: enterorl;
+    furia: booleanorl;
+
+    parirl(yorl, x: decimarl, y: decimarl, rol: enterorl) {
+        paparl.parirl(x, y, 28.0, 42.0, 110);
+        yorl.rol = rol;
+        yorl.estado = 0;
+        tedacuen (rol == 0) {
+            yorl.estado_t = 45;
+            yorl.dir = -1;
+        } sinorl {
+            yorl.estado_t = 80;
+            yorl.dir = -1;
+        }
+        yorl.furia = norl;
+    }
+
+    pecador recibir_golpe_gc(yorl, dano: enterorl, flotantes: [TextoFlotante]) -> booleanorl {
+        tedacuen (!yorl.activo) { taluegolucas norl; }
+        fistro ok = paparl.recibir_dano(dano);
+        tedacuen (ok) {
+            cv_sfx(SFX_GOLPE());
+            empujarl(flotantes, TextoFlotante("-" + a_textorl(dano), yorl.x + 4.0, yorl.y - 8.0, 145, 255, 165));
+        }
+        taluegolucas ok;
+    }
+
+    pecador actualizar(yorl, jugador: Chiquito, proyectiles: [Proyectil], flotantes: [TextoFlotante], compa_caido: booleanorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.tick_base();
+
+        tedacuen (compa_caido && !yorl.furia) {
+            yorl.furia = sirl;
+            fistro tx_f = clamp_dec(yorl.x - 40.0, 8.0, 290.0);
+            empujarl(flotantes, TextoFlotante("¡POR LA GLORIA DEL CUARTELILLO!", tx_f, yorl.y - 16.0, 120, 255, 140));
+            cv_sfx(SFX_TELEPORT());
+        }
+
+        yorl.estado_t = yorl.estado_t - 1;
+
+        tedacuen (yorl.estado == 0) {
+            // Vigila y apunta hacia Chiquito
+            tedacuen (jugador.centro_x() < yorl.centro_x()) {
+                yorl.dir = -1;
+            } sinorl {
+                yorl.dir = 1;
+            }
+            yorl.vx = 0.0;
+
+            tedacuen (yorl.estado_t <= 0) {
+                fistro accion = cv_azar(0, 1);
+                tedacuen (accion == 0) {
+                    // Carga con porra
+                    yorl.estado = 1;
+                    yorl.estado_t = 52;
+                    fistro vel = 2.6;
+                    tedacuen (yorl.furia) { vel = 3.4; }
+                    yorl.vx = a_decimarl(yorl.dir) * vel;
+                    tedacuen (jugador.y < yorl.y - 20.0 && yorl.en_suelo) {
+                        yorl.vy = -5.8;
+                        yorl.en_suelo = norl;
+                        cv_sfx(SFX_SALTO());
+                    }
+                    fistro tx_c = clamp_dec(yorl.x - 36.0, 8.0, 310.0);
+                    empujarl(flotantes, TextoFlotante("¡ALTO A LA MERETERICA!", tx_c, yorl.y - 14.0, 255, 235, 110));
+                } sinorl {
+                    // Lanza boletin de multa
+                    yorl.estado = 2;
+                    yorl.estado_t = 34;
+                    fistro mdir = a_decimarl(yorl.dir);
+                    fistro mx = yorl.centro_x() + mdir * 12.0;
+                    fistro my = yorl.y + 18.0;
+                    empujarl(proyectiles, Proyectil(mx, my, mdir * 3.5, -0.35, 3, norl, 12));
+                    tedacuen (yorl.furia) {
+                        empujarl(proyectiles, Proyectil(mx, my - 6.0, mdir * 3.1, -1.6, 3, norl, 12));
+                    }
+                    cv_sfx(SFX_LATIGO());
+                    fistro tx_m = clamp_dec(yorl.x - 24.0, 8.0, 330.0);
+                    empujarl(flotantes, TextoFlotante("¡MULTA AL FISTRO!", tx_m, yorl.y - 14.0, 255, 185, 110));
+                }
+            }
+        } sinorl tedacuen (yorl.estado == 1) {
+            // Cargando con porra
+            yorl.x = yorl.x + yorl.vx;
+            tedacuen (yorl.x < 12.0) {
+                yorl.x = 12.0;
+                yorl.vx = -yorl.vx;
+                yorl.dir = 1;
+            } sinorl tedacuen (yorl.x > 440.0) {
+                yorl.x = 440.0;
+                yorl.vx = -yorl.vx;
+                yorl.dir = -1;
+            }
+            tedacuen (yorl.estado_t <= 0) {
+                yorl.estado = 0;
+                yorl.vx = 0.0;
+                yorl.estado_t = 38;
+                tedacuen (yorl.furia) { yorl.estado_t = 24; }
+            }
+        } sinorl {
+            // Recuperacion tras lanzar multa
+            tedacuen (yorl.estado_t <= 0) {
+                yorl.estado = 0;
+                yorl.estado_t = 42;
+                tedacuen (yorl.furia) { yorl.estado_t = 26; }
+            }
+        }
+
+        // Gravedad simple sobre el suelo de la arena (y = 232)
+        yorl.vy = yorl.vy + 0.34;
+        yorl.y = yorl.y + yorl.vy;
+        tedacuen (yorl.y + yorl.h >= 232.0) {
+            yorl.y = 232.0 - yorl.h;
+            yorl.vy = 0.0;
+            yorl.en_suelo = sirl;
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_mereterica: enterorl) -> nadarl {
+        fistro frame = 0;
+        tedacuen (!yorl.activo) {
+            frame = 4;
+        } sinorl tedacuen (yorl.estado == 1) {
+            frame = 1;
+        } sinorl tedacuen (yorl.estado == 2) {
+            frame = 2;
+        } sinorl tedacuen (yorl.estado_t < 15) {
+            frame = 3;
+        } sinorl {
+            frame = 0;
+        }
+
+        fistro flash = 0;
+        tedacuen (yorl.flash_t > 0) {
+            flash = 1;
+        } sinorl tedacuen (yorl.furia && ((yorl.anim_t / 12) % 2) == 0 && yorl.activo) {
+            flash = 2;
+        }
+
+        fistro flip = yorl.dir < 0;
+        fistro dx = a_enterorl(yorl.x) - cam_x - 6;
+        fistro dy = a_enterorl(yorl.y) - 6;
+        cv_dibujar_sprite(spr_mereterica, frame * 40, 0, 40, 48, dx, dy, flip, flash);
+    }
+}

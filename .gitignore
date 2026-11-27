@@ -1,0 +1,12 @@
+/target/
+**/target/
+/build/
+*.exe
+*.bat
+*.msi
+*.pdb
+*ghtoken*
+.env*
+*.vcd
+*.vvp
+sim_out/

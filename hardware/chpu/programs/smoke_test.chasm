@@ -1,0 +1,56 @@
+# Smoke test de la ChPU: aritmética, bucles, pila, subrutinas, JARL, JARLC y MMIO UART
+_start:
+    # Imprimir "OK\n" usando JARLC
+    LI $t0, 'O'
+    JARLC $t0
+    LI $t0, 'K'
+    JARLC $t0
+    LI $t0, '\n'
+    JARLC $t0
+
+    # Probar suma, resta, multiplicación, división y módulo
+    LI $t1, 42
+    LI $t2, 10
+    SUMARL $t3, $t1, $t2      # 52
+    JARL $t3
+    RESTARL $t3, $t1, $t2     # 32
+    JARL $t3
+    MULTIRL $t3, $t1, $t2     # 420
+    JARL $t3
+    DIVIRL $t3, $t1, $t2      # 4
+    JARL $t3
+    MODURL $t3, $t1, $t2      # 2
+    JARL $t3
+
+    # Probar escritura directa por MMIO UART_INT (0xFFFF_0004)
+    CARGAALTA $t4, 0xFFFF
+    LI $t5, 1337
+    GUARDARL $t5, 4($t4)      # imprime 1337 vía MMIO 0xFFFF_0004
+
+    # Llamar a subrutina recursiva suma_hasta(5) = 15
+    LI $a0, 5
+    ALATAQUERL suma_hasta
+    JARL $v0                  # imprime 15
+
+    QUIETORL
+
+# suma_hasta(n): devuelve n + (n-1) + ... + 1
+suma_hasta:
+    SUMARLI $sp, $sp, -8
+    GUARDARL $ra, 4($sp)
+    GUARDARL $a0, 0($sp)
+
+    TEDACUEN $a0, $r0, base_caso
+    SUMARLI $a0, $a0, -1
+    ALATAQUERL suma_hasta
+    CARGARL $t0, 0($sp)
+    SUMARL $v0, $v0, $t0
+    SALTARL fin_suma
+
+base_caso:
+    LI $v0, 0
+
+fin_suma:
+    CARGARL $ra, 4($sp)
+    SUMARLI $sp, $sp, 8
+    TALUEGOLUCAS $ra

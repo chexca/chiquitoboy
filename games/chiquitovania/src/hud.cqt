@@ -1,0 +1,132 @@
+// ============================================================================
+// ChiquitoVania — HUD Castlevania, Diálogos y Pantallas (Título/Pausa/Finales)
+// ============================================================================
+
+pecador dibujar_hud(jugador: Chiquito, sala: Sala, musica_on: booleanorl) -> nadarl {
+    // Barra superior negra estilo NES/SNES Castlevania
+    cv_rect(0, 0, PANTALLA_W(), HUD_H(), 12, 8, 16, 255);
+    cv_rect(0, HUD_H() - 2, PANTALLA_W(), 2, 110, 32, 48, 255);
+
+    // Vida Fistro
+    cv_texto("CHIQUITO", 8, 4, 1, 245, 215, 110);
+    cv_rect(64, 4, 102, 9, 45, 20, 26, 255);
+    fistro vida_w = (jugador.vida * 100) / jugador.vida_max;
+    cv_rect(65, 5, vida_w, 7, 215, 42, 52, 255);
+
+    // Energía ¡Jarl!
+    cv_texto("JARL", 8, 18, 1, 130, 230, 255);
+    cv_rect(64, 18, 102, 8, 20, 34, 52, 255);
+    fistro jarl_w = (jugador.jarl_energia * 100) / jugador.jarl_max;
+    cv_rect(65, 19, jarl_w, 6, 82, 188, 235, 255);
+
+    // Puntuación y Sala
+    cv_texto("PECADOS: " + a_textorl(jugador.puntos), 182, 4, 1, 255, 245, 220);
+    cv_texto(sala.nombre, 182, 18, 1, 195, 175, 215);
+
+    // Indicador de música
+    tedacuen (musica_on) {
+        cv_texto("[M] MUSICA: SI", 386, 4, 1, 150, 225, 150);
+    } sinorl {
+        cv_texto("[M] MUSICA: NO", 386, 4, 1, 160, 120, 130);
+    }
+
+    // Barra de vida de La Meretérica en Sala 3
+    tedacuen (sala.es_sala_midboss && !sala.midboss_derrotado) {
+        fistro vida_gc = 0;
+        fistro vmax_gc = 0;
+        grijander (gc en sala.guardias) {
+            vida_gc = vida_gc + gc.vida;
+            vmax_gc = vmax_gc + gc.vida_max;
+        }
+        tedacuen (vmax_gc > 0 && vida_gc > 0) {
+            cv_rect(70, 250, 340, 15, 10, 18, 14, 225);
+            cv_rect(72, 252, 336, 11, 22, 46, 30, 255);
+            fistro gc_w = (vida_gc * 334) / vmax_gc;
+            cv_rect(73, 253, gc_w, 9, 52, 165, 86, 255);
+            cv_texto("LA MERETERICA (GUARDIA CIVIL)", 148, 240, 1, 145, 245, 155);
+        }
+    }
+
+    // Barra de vida del Conde Brácula en la Sala 6
+    tedacuen (sala.es_sala_jefe && sala.bracula.activo) {
+        cv_rect(70, 250, 340, 15, 15, 8, 20, 225);
+        cv_rect(72, 252, 336, 11, 52, 18, 26, 255);
+        fistro boss_w = (sala.bracula.vida * 334) / sala.bracula.vida_max;
+        tedacuen (sala.bracula.fase == 1) {
+            cv_rect(73, 253, boss_w, 9, 190, 32, 62, 255);
+            cv_texto("CONDE BRACULA", 196, 240, 1, 255, 145, 145);
+        } sinorl {
+            cv_rect(73, 253, boss_w, 9, 175, 62, 225, 255);
+            cv_texto("BRACULA PECADOR ALADO", 168, 240, 1, 235, 140, 255);
+        }
+    }
+}
+
+pecador dibujar_dialogo(hablante: textorl, linea1: textorl, linea2: textorl) -> nadarl {
+    cv_rect(26, 184, 428, 72, 14, 8, 22, 235);
+    cv_rect(26, 184, 428, 2, 220, 180, 90, 255);
+    cv_rect(26, 254, 428, 2, 220, 180, 90, 255);
+    cv_rect(26, 184, 2, 72, 220, 180, 90, 255);
+    cv_rect(452, 184, 2, 72, 220, 180, 90, 255);
+
+    cv_texto(hablante, 38, 192, 1, 255, 215, 100);
+    cv_texto(linea1, 38, 208, 1, 245, 240, 250);
+    cv_texto(linea2, 38, 222, 1, 245, 240, 250);
+    cv_texto("[ENTER / ESPACIO PARA CONTINUAR]", 252, 240, 1, 170, 225, 255);
+}
+
+pecador dibujar_titulo(frame_n: enterorl, spr_moon: enterorl, spr_chiquito: enterorl, spr_bracula: enterorl) -> nadarl {
+    cv_limpiar(14, 8, 24);
+    cv_dibujar_sprite(spr_moon, 0, 0, 64, 64, 208, 16, norl, 0);
+
+    // Silueta de castillo decorativa
+    cv_rect(0, 220, 480, 50, 24, 18, 32, 255);
+    cv_rect(14, 150, 32, 70, 32, 24, 44, 255);
+    cv_rect(434, 150, 32, 70, 32, 24, 44, 255);
+
+    // Título principal
+    cv_texto("CHIQUITOVANIA", 118, 54, 3, 225, 45, 58);
+    cv_texto("LA MALDICION DEL CONDE BRACULA", 112, 86, 1, 245, 215, 115);
+    cv_texto("100% PROGRAMADO EN CHIQUITORL (.CQT)", 128, 102, 1, 165, 195, 245);
+
+    // Controles
+    cv_rect(96, 120, 288, 56, 20, 12, 32, 220);
+    cv_texto("MOVER: FLECHAS / A-D   SALTAR: ESPACIO / Z / W", 106, 127, 1, 230, 225, 240);
+    cv_texto("GUANTAZO: X / J        ONDA JARL: C / K", 106, 141, 1, 230, 225, 240);
+    cv_texto("PAUSA: P / ESC         MUSICA: M", 106, 155, 1, 200, 210, 225);
+
+    // Chiquito y Conde Brácula cara a cara (Brácula el doble de grande, en primer plano)
+    cv_dibujar_sprite(spr_chiquito, 0, 0, 32, 36, 62, 184, norl, 0);
+    cv_dibujar_sprite(spr_bracula, 0, 0, 64, 72, 376, 148, sirl, 0);
+
+    tedacuen (((frame_n / 25) % 2) == 0) {
+        cv_texto("PULSA ENTER O ESPACIO ¡AL ATAQUERL!", 134, 198, 1, 255, 230, 110);
+    }
+}
+
+pecador dibujar_pausa() -> nadarl {
+    cv_rect(120, 96, 240, 78, 14, 10, 24, 230);
+    cv_texto("¡QUIETORL! PAUSA", 174, 112, 1, 255, 220, 110);
+    cv_texto("PULSA P O ESC PARA SEGUIR", 156, 134, 1, 235, 235, 245);
+    cv_texto("PULSA ENTER PARA REINICIAR", 154, 150, 1, 180, 200, 220);
+}
+
+pecador dibujar_gameover(puntos: enterorl) -> nadarl {
+    cv_limpiar(24, 8, 14);
+    cv_texto("¡NO PUEDOR!", 156, 72, 2, 235, 55, 65);
+    cv_texto("HAS CAIDO ANTE EL CONDE BRACULA, COBARDE", 108, 112, 1, 245, 220, 210);
+    cv_texto("PECADOS ACUMULADOS: " + a_textorl(puntos), 164, 138, 1, 255, 215, 110);
+    cv_texto("PULSA ENTER O ESPACIO PARA REINTENTAR", 122, 178, 1, 155, 235, 255);
+}
+
+pecador dibujar_victoria(puntos: enterorl, spr_chiquito: enterorl, spr_moon: enterorl) -> nadarl {
+    cv_limpiar(16, 18, 36);
+    cv_dibujar_sprite(spr_moon, 0, 0, 64, 64, 208, 18, norl, 0);
+    cv_dibujar_sprite(spr_chiquito, 4 * 32, 0, 32, 36, 224, 174, norl, 0);
+
+    cv_texto("¡VICTORIA FISTRA!", 126, 62, 2, 255, 225, 100);
+    cv_texto("¡HAS DERROTADO AL CONDE BRACULA!", 136, 98, 1, 245, 245, 255);
+    cv_texto("¡HASTA LUEGO LUCAS! LA PRADERA ES LIBRE", 116, 116, 1, 175, 240, 175);
+    cv_texto("PUNTUACION FINAL: " + a_textorl(puntos) + " PECADOS", 148, 142, 1, 255, 215, 110);
+    cv_texto("PULSA ENTER O ESPACIO PARA JUGAR OTRA VEZ", 110, 224, 1, 155, 235, 255);
+}

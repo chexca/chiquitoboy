@@ -1,0 +1,562 @@
+// ============================================================================
+// ChiquitoVania — Módulo Principal y Bucle de Juego a 60 FPS (100% ChiquitoRL)
+// ============================================================================
+
+importarl "ffi.cqt";
+importarl "entidad.cqt";
+importarl "chiquito.cqt";
+importarl "enemigos.cqt";
+importarl "mereterica.cqt";
+importarl "bracula.cqt";
+importarl "niveles.cqt";
+importarl "hud.cqt";
+
+// Estados del juego:
+// 0 = TITULO, 1 = JUGANDO, 2 = DIALOGO, 3 = PAUSA, 4 = GAMEOVER, 5 = VICTORIA
+condemor Juego {
+    estado: enterorl;
+    frame_n: enterorl;
+    musica_on: booleanorl;
+    cam_x: enterorl;
+    sala_idx: enterorl;
+    jugador: Chiquito;
+    sala: Sala;
+    proyectiles: [Proyectil];
+    flotantes: [TextoFlotante];
+    sprites: maparl[textorl, enterorl];
+
+    // Estado de diálogo
+    dlg_hablante: textorl;
+    dlg_l1: textorl;
+    dlg_l2: textorl;
+    dlg_despues_estado: enterorl;
+
+    parirl(yorl) {
+        yorl.estado = 0;
+        yorl.frame_n = 0;
+        yorl.musica_on = sirl;
+        yorl.cam_x = 0;
+        yorl.sala_idx = 1;
+        yorl.jugador = Chiquito(36.0, 196.0);
+        yorl.sala = Sala(1);
+        yorl.proyectiles = [];
+        yorl.flotantes = [];
+        yorl.sprites = maparl(
+            "chiquito":   cv_cargar_sprite("assets/chiquito.png"),
+            "enemies":    cv_cargar_sprite("assets/enemies.png"),
+            "mereterica": cv_cargar_sprite("assets/mereterica.png"),
+            "bracula":    cv_cargar_sprite("assets/bracula.png"),
+            "tiles":      cv_cargar_sprite("assets/tiles.png"),
+            "moon":       cv_cargar_sprite("assets/bg_moon.png")
+        );
+        yorl.dlg_hablante = "";
+        yorl.dlg_l1 = "";
+        yorl.dlg_l2 = "";
+        yorl.dlg_despues_estado = 1;
+    }
+
+    pecador abrir_dialogo(yorl, hablante: textorl, l1: textorl, l2: textorl, siguiente_estado: enterorl) -> nadarl {
+        yorl.dlg_hablante = hablante;
+        yorl.dlg_l1 = l1;
+        yorl.dlg_l2 = l2;
+        yorl.dlg_despues_estado = siguiente_estado;
+        yorl.estado = 2;
+    }
+
+    pecador iniciar_partida(yorl) -> nadarl {
+        yorl.jugador = Chiquito(36.0, 196.0);
+        yorl.cargar_sala(1);
+        yorl.abrir_dialogo(
+            "CHIQUITO DE LA CALZADA:",
+            "¡FISTRO PECADOR! ¡EL CONDE BRACULA HA ROBADO EL JAMON!",
+            "¡VOY A ENTRAR EN ESE CASTILLO A DARLE UN GUANTAZO!",
+            1
+        );
+        tedacuen (yorl.musica_on) {
+            cv_musica_modo(1);
+        }
+    }
+
+    pecador cargar_sala(yorl, num: enterorl) -> nadarl {
+        yorl.sala_idx = num;
+        yorl.sala = Sala(num);
+        yorl.proyectiles = [];
+        yorl.flotantes = [];
+        yorl.jugador.x = 32.0;
+        yorl.jugador.y = 196.0;
+        yorl.jugador.vx = 0.0;
+        yorl.jugador.vy = 0.0;
+        yorl.cam_x = 0;
+
+        tedacuen (num == 3) {
+            tedacuen (yorl.musica_on) {
+                cv_musica_modo(4);
+            }
+            yorl.abrir_dialogo(
+                "LA MERETERICA (GUARDIA CIVIL):",
+                "¡ALTO A LA MERETERICA! ¿DONDE VA TAN RAPIDO, PECADOR?",
+                "¡ENSEÑE LOS PAPELES DEL FISTRO O LE METEMOS MULTA!",
+                1
+            );
+        } sinorl tedacuen (num == 4 || num == 5) {
+            tedacuen (yorl.musica_on) {
+                cv_musica_modo(1);
+            }
+        } sinorl tedacuen (num == 6) {
+            tedacuen (yorl.musica_on) {
+                cv_musica_modo(2);
+            }
+            yorl.abrir_dialogo(
+                "CONDE BRACULA:",
+                "¡JAJAJA! ¿PASASTE EL CONTROL DE LA MERETERICA, FISTRO?",
+                "¡TE VOY A CHUPAR LA SANGRE HASTA LUEGO LUCAS!",
+                1
+            );
+        }
+    }
+
+    pecador aplicar_fisicas_jugador(yorl) -> nadarl {
+        // Eje X
+        yorl.jugador.x = clamp_dec(
+            yorl.jugador.x + yorl.jugador.vx,
+            4.0,
+            a_decimarl(yorl.sala.ancho) - yorl.jugador.w - 4.0
+        );
+
+        // Eje Y + colisión con plataformas
+        fistro prev_bottom = yorl.jugador.y + yorl.jugador.h;
+        yorl.jugador.y = yorl.jugador.y + yorl.jugador.vy;
+        yorl.jugador.en_suelo = norl;
+
+        grijander (plat en yorl.sala.plataformas) {
+            tedacuen (caja_choca(yorl.jugador.x, yorl.jugador.y, yorl.jugador.w, yorl.jugador.h, plat.x, plat.y, plat.w, plat.h)) {
+                tedacuen (yorl.jugador.vy >= 0.0 && prev_bottom <= plat.y + 8.0) {
+                    yorl.jugador.y = plat.y - yorl.jugador.h;
+                    yorl.jugador.vy = 0.0;
+                    yorl.jugador.en_suelo = sirl;
+                } sinorl tedacuen (plat.es_suelo && yorl.jugador.vy < 0.0) {
+                    yorl.jugador.y = plat.y + plat.h;
+                    yorl.jugador.vy = 0.0;
+                }
+            }
+        }
+    }
+
+    pecador actualizar_jugando(yorl) -> nadarl {
+        tedacuen (cv_tecla_pulsada(TECLA_PAUSA())) {
+            yorl.estado = 3;
+            taluegolucas;
+        }
+
+        // Control y físicas de Chiquito
+        yorl.jugador.actualizar_control(yorl.proyectiles, yorl.flotantes);
+        yorl.aplicar_fisicas_jugador();
+
+        // Cámara suave horizontal
+        fistro cam_obj = a_enterorl(yorl.jugador.centro_x()) - (PANTALLA_W() / 2);
+        fistro max_cam = max_ent(0, yorl.sala.ancho - PANTALLA_W());
+        tedacuen (cam_obj < 0) { cam_obj = 0; }
+        tedacuen (cam_obj > max_cam) { cam_obj = max_cam; }
+        yorl.cam_x = yorl.cam_x + ((cam_obj - yorl.cam_x) / 5);
+
+        // Ataque melee contra antorchas
+        tedacuen (yorl.jugador.ataque_activo()) {
+            fistro ax = yorl.jugador.hitbox_ataque_x();
+            fistro ay = yorl.jugador.hitbox_ataque_y();
+            fistro aw = yorl.jugador.hitbox_ataque_w();
+            fistro ah = yorl.jugador.hitbox_ataque_h();
+
+            grijander (ant en yorl.sala.antorchas) {
+                tedacuen (ant.activa && caja_choca(ax, ay, aw, ah, ant.x, ant.y, 16.0, 16.0)) {
+                    ant.activa = norl;
+                    cv_sfx(SFX_GOLPE());
+                    empujarl(yorl.sala.curativos, ObjetoCurativo(ant.x + 2.0, ant.y + 2.0, 18, 25));
+                    empujarl(yorl.flotantes, TextoFlotante("¡JAMONCITO!", ant.x - 10.0, ant.y - 8.0, 255, 200, 120));
+                }
+            }
+        }
+
+        // Pinchos del suelo
+        grijander (pin en yorl.sala.pinchos) {
+            tedacuen (caja_choca(yorl.jugador.x, yorl.jugador.y, yorl.jugador.w, yorl.jugador.h, pin.x, pin.y, pin.w, pin.h)) {
+                fistro emp = -yorl.jugador.dir;
+                tedacuen (yorl.jugador.recibir_golpe_fistro(14, emp)) {
+                    empujarl(yorl.flotantes, TextoFlotante("¡PUPITA!", yorl.jugador.x, yorl.jugador.y - 10.0, 255, 110, 110));
+                }
+            }
+        }
+
+        // FistroEsqueletos
+        grijander (esq en yorl.sala.esqueletos) {
+            tedacuen (!esq.activo) { siguejarl; }
+            esq.actualizar(yorl.jugador, yorl.proyectiles);
+
+            // Golpe melee de Chiquito
+            tedacuen (yorl.jugador.ataque_activo() && !yorl.jugador.ataque_ya_golpeo) {
+                tedacuen (caja_choca(yorl.jugador.hitbox_ataque_x(), yorl.jugador.hitbox_ataque_y(),
+                                     yorl.jugador.hitbox_ataque_w(), yorl.jugador.hitbox_ataque_h(),
+                                     esq.x, esq.y, esq.w, esq.h)) {
+                    tedacuen (esq.recibir_dano(18)) {
+                        yorl.jugador.ataque_ya_golpeo = sirl;
+                        cv_sfx(SFX_GOLPE());
+                        empujarl(yorl.flotantes, TextoFlotante("-18", esq.x, esq.y - 8.0, 255, 220, 110));
+                        tedacuen (!esq.activo) {
+                            yorl.jugador.puntos = yorl.jugador.puntos + 150;
+                            tedacuen (cv_azar(0, 2) == 0) {
+                                empujarl(yorl.sala.curativos, ObjetoCurativo(esq.x, esq.y + 6.0, 15, 20));
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Contacto con Chiquito
+            tedacuen (esq.activo && yorl.jugador.choca_con(esq)) {
+                fistro emp = -1;
+                tedacuen (yorl.jugador.centro_x() > esq.centro_x()) { emp = 1; }
+                tedacuen (yorl.jugador.recibir_golpe_fistro(12, emp)) {
+                    empujarl(yorl.flotantes, TextoFlotante("¡NO PUEDOR!", yorl.jugador.x - 10.0, yorl.jugador.y - 10.0, 255, 100, 100));
+                }
+            }
+        }
+
+        // Murcielagorl
+        grijander (mur en yorl.sala.murcielagos) {
+            tedacuen (!mur.activo) { siguejarl; }
+            mur.actualizar(yorl.jugador, yorl.sala.ancho);
+
+            tedacuen (yorl.jugador.ataque_activo() && !yorl.jugador.ataque_ya_golpeo) {
+                tedacuen (caja_choca(yorl.jugador.hitbox_ataque_x(), yorl.jugador.hitbox_ataque_y(),
+                                     yorl.jugador.hitbox_ataque_w(), yorl.jugador.hitbox_ataque_h(),
+                                     mur.x, mur.y, mur.w, mur.h)) {
+                    tedacuen (mur.recibir_dano(18)) {
+                        yorl.jugador.ataque_ya_golpeo = sirl;
+                        cv_sfx(SFX_GOLPE());
+                        empujarl(yorl.flotantes, TextoFlotante("¡TOMA JARL!", mur.x - 8.0, mur.y - 8.0, 255, 220, 110));
+                        tedacuen (!mur.activo) {
+                            yorl.jugador.puntos = yorl.jugador.puntos + 100;
+                        }
+                    }
+                }
+            }
+
+            tedacuen (mur.activo && yorl.jugador.choca_con(mur)) {
+                fistro emp = -1;
+                tedacuen (yorl.jugador.centro_x() > mur.centro_x()) { emp = 1; }
+                tedacuen (yorl.jugador.recibir_golpe_fistro(10, emp)) {
+                    empujarl(yorl.flotantes, TextoFlotante("¡BICHO MALO!", yorl.jugador.x - 10.0, yorl.jugador.y - 10.0, 255, 110, 110));
+                }
+            }
+        }
+
+        // Jefe de Enmedio: La Meretérica (2 Guardia Civiles)
+        tedacuen (yorl.sala.es_sala_midboss && !yorl.sala.midboss_derrotado) {
+            fistro vivos_gc = 0;
+            grijander (gc_chk en yorl.sala.guardias) {
+                tedacuen (gc_chk.activo) { vivos_gc = vivos_gc + 1; }
+            }
+            fistro uno_caido = vivos_gc == 1;
+
+            grijander (gc en yorl.sala.guardias) {
+                tedacuen (!gc.activo) { siguejarl; }
+                gc.actualizar(yorl.jugador, yorl.proyectiles, yorl.flotantes, uno_caido);
+
+                tedacuen (yorl.jugador.ataque_activo() && !yorl.jugador.ataque_ya_golpeo) {
+                    tedacuen (caja_choca(yorl.jugador.hitbox_ataque_x(), yorl.jugador.hitbox_ataque_y(),
+                                         yorl.jugador.hitbox_ataque_w(), yorl.jugador.hitbox_ataque_h(),
+                                         gc.x, gc.y, gc.w, gc.h)) {
+                        tedacuen (gc.recibir_golpe_gc(16, yorl.flotantes)) {
+                            yorl.jugador.ataque_ya_golpeo = sirl;
+                            yorl.jugador.puntos = yorl.jugador.puntos + 60;
+                        }
+                    }
+                }
+
+                tedacuen (gc.activo && yorl.jugador.choca_con(gc)) {
+                    fistro emp = -1;
+                    tedacuen (yorl.jugador.centro_x() > gc.centro_x()) { emp = 1; }
+                    tedacuen (yorl.jugador.recibir_golpe_fistro(14, emp)) {
+                        empujarl(yorl.flotantes, TextoFlotante("¡ME QUITAN PUNTOS!", yorl.jugador.x - 16.0, yorl.jugador.y - 10.0, 255, 110, 110));
+                    }
+                }
+            }
+
+            // Comprobar si cayeron ambos guardias
+            fistro quedan_gc = 0;
+            grijander (gc2 en yorl.sala.guardias) {
+                tedacuen (gc2.activo) { quedan_gc = quedan_gc + 1; }
+            }
+            tedacuen (quedan_gc == 0) {
+                yorl.sala.midboss_derrotado = sirl;
+                yorl.sala.tiene_puerta = sirl;
+                yorl.jugador.puntos = yorl.jugador.puntos + 600;
+                empujarl(yorl.sala.curativos, ObjetoCurativo(232.0, 214.0, 40, 50));
+                cv_sfx(SFX_VICTORIA());
+                tedacuen (yorl.musica_on) { cv_musica_modo(1); }
+                yorl.abrir_dialogo(
+                    "LA MERETERICA (DERROTADA):",
+                    "¡AY MI MADRE, SE NOS ESCAPA EL PECADOR SIN MULTA!",
+                    "¡PASE ADELANTE! ¡LA PUERTA A LAS CATACUMBAS ESTA ABIERTA!",
+                    1
+                );
+                taluegolucas;
+            }
+        }
+
+        // Jefe Final: Conde Brácula
+        tedacuen (yorl.sala.es_sala_jefe && yorl.sala.bracula.activo) {
+            yorl.sala.bracula.actualizar(yorl.jugador, yorl.proyectiles, yorl.sala.murcielagos, yorl.flotantes);
+
+            tedacuen (yorl.jugador.ataque_activo() && !yorl.jugador.ataque_ya_golpeo) {
+                tedacuen (caja_choca(yorl.jugador.hitbox_ataque_x(), yorl.jugador.hitbox_ataque_y(),
+                                     yorl.jugador.hitbox_ataque_w(), yorl.jugador.hitbox_ataque_h(),
+                                     yorl.sala.bracula.x, yorl.sala.bracula.y,
+                                     yorl.sala.bracula.w, yorl.sala.bracula.h)) {
+                    tedacuen (yorl.sala.bracula.recibir_golpe_jefe(16, yorl.flotantes)) {
+                        yorl.jugador.ataque_ya_golpeo = sirl;
+                        yorl.jugador.puntos = yorl.jugador.puntos + 50;
+                    }
+                }
+            }
+
+            tedacuen (yorl.sala.bracula.es_tangible() && yorl.jugador.choca_con(yorl.sala.bracula)) {
+                fistro emp = -1;
+                tedacuen (yorl.jugador.centro_x() > yorl.sala.bracula.centro_x()) { emp = 1; }
+                tedacuen (yorl.jugador.recibir_golpe_fistro(16, emp)) {
+                    empujarl(yorl.flotantes, TextoFlotante("¡COBARDE!", yorl.jugador.x - 8.0, yorl.jugador.y - 10.0, 255, 90, 90));
+                }
+            }
+
+            // ¿Diálogo de transformación a Fase 2?
+            tedacuen (yorl.sala.bracula.pidio_dialogo_f2) {
+                yorl.sala.bracula.pidio_dialogo_f2 = norl;
+                yorl.abrir_dialogo(
+                    "CONDE BRACULA (FASE 2):",
+                    "¡POR LA GLORIA DE MI MADRE! ¡YA ME HAS CABREADO!",
+                    "¡CONTEMPLA MI FORMA DE BRACULA PECADOR ALADO!",
+                    1
+                );
+                taluegolucas;
+            }
+
+            // ¿Derrotado?
+            tedacuen (!yorl.sala.bracula.activo) {
+                yorl.jugador.puntos = yorl.jugador.puntos + 1500;
+                cv_sfx(SFX_VICTORIA());
+                tedacuen (yorl.musica_on) { cv_musica_modo(3); }
+                yorl.abrir_dialogo(
+                    "CONDE BRACULA (DERROTADO):",
+                    "¡NO PUEDOR! ¡UN FISTRO DE LA PRADERA ME HA VENCIDO!",
+                    "¡ME DESINTEGRO... HASTA LUEGO LUCAS...!",
+                    5
+                );
+                taluegolucas;
+            }
+        }
+
+        // Proyectiles
+        grijander (p en yorl.proyectiles) {
+            tedacuen (!p.activo) { siguejarl; }
+            p.actualizar(yorl.sala.ancho);
+            tedacuen (!p.activo) { siguejarl; }
+
+            tedacuen (p.es_jugador) {
+                // Onda ¡Jarl! contra esqueletos
+                grijander (esq en yorl.sala.esqueletos) {
+                    tedacuen (esq.activo && p.choca_con(esq)) {
+                        p.activo = norl;
+                        tedacuen (esq.recibir_dano(p.dano)) {
+                            cv_sfx(SFX_GOLPE());
+                            empujarl(yorl.flotantes, TextoFlotante("-" + a_textorl(p.dano), esq.x, esq.y - 8.0, 130, 235, 255));
+                            tedacuen (!esq.activo) { yorl.jugador.puntos = yorl.jugador.puntos + 150; }
+                        }
+                        quietorl;
+                    }
+                }
+                // Contra murciélagos
+                tedacuen (p.activo) {
+                    grijander (mur en yorl.sala.murcielagos) {
+                        tedacuen (mur.activo && p.choca_con(mur)) {
+                            p.activo = norl;
+                            tedacuen (mur.recibir_dano(p.dano)) {
+                                cv_sfx(SFX_GOLPE());
+                                tedacuen (!mur.activo) { yorl.jugador.puntos = yorl.jugador.puntos + 100; }
+                            }
+                            quietorl;
+                        }
+                    }
+                }
+                // Contra La Meretérica
+                tedacuen (p.activo && yorl.sala.es_sala_midboss && !yorl.sala.midboss_derrotado) {
+                    grijander (gc en yorl.sala.guardias) {
+                        tedacuen (gc.activo && p.choca_con(gc)) {
+                            p.activo = norl;
+                            tedacuen (gc.recibir_golpe_gc(p.dano, yorl.flotantes)) {
+                                yorl.jugador.puntos = yorl.jugador.puntos + 80;
+                            }
+                            quietorl;
+                        }
+                    }
+                }
+                // Contra Conde Brácula
+                tedacuen (p.activo && yorl.sala.es_sala_jefe && yorl.sala.bracula.es_tangible() && p.choca_con(yorl.sala.bracula)) {
+                    p.activo = norl;
+                    tedacuen (yorl.sala.bracula.recibir_golpe_jefe(p.dano, yorl.flotantes)) {
+                        yorl.jugador.puntos = yorl.jugador.puntos + 75;
+                    }
+                }
+            } sinorl {
+                // Proyectil enemigo contra Chiquito
+                tedacuen (p.choca_con(yorl.jugador)) {
+                    p.activo = norl;
+                    fistro emp = 1;
+                    tedacuen (p.vx < 0.0) { emp = -1; }
+                    tedacuen (yorl.jugador.recibir_golpe_fistro(p.dano, emp)) {
+                        empujarl(yorl.flotantes, TextoFlotante("¡AY MI MADRE!", yorl.jugador.x - 10.0, yorl.jugador.y - 10.0, 255, 110, 110));
+                    }
+                }
+            }
+        }
+
+        // Objetos curativos
+        grijander (cur en yorl.sala.curativos) {
+            tedacuen (!cur.activo) { siguejarl; }
+            cur.actualizar();
+            tedacuen (cur.activo && yorl.jugador.choca_con(cur)) {
+                cur.activo = norl;
+                yorl.jugador.curar(cur.valor_vida, cur.valor_jarl);
+                cv_sfx(SFX_CURA());
+                empujarl(yorl.flotantes, TextoFlotante("¡QUE RICO FISTRO!", yorl.jugador.x - 16.0, yorl.jugador.y - 12.0, 140, 255, 140));
+            }
+        }
+
+        // Textos flotantes
+        grijander (tf en yorl.flotantes) {
+            tedacuen (tf.activo) { tf.actualizar(); }
+        }
+
+        // Puerta al siguiente nivel
+        tedacuen (yorl.sala.tiene_puerta && caja_choca(yorl.jugador.x, yorl.jugador.y, yorl.jugador.w, yorl.jugador.h,
+                                                       yorl.sala.puerta_x, yorl.sala.puerta_y, 20.0, 32.0)) {
+            yorl.jugador.curar(20, 30);
+            yorl.cargar_sala(yorl.sala_idx + 1);
+            taluegolucas;
+        }
+
+        // Game Over
+        tedacuen (!yorl.jugador.activo) {
+            yorl.estado = 4;
+            cv_sfx(SFX_GAMEOVER());
+            cv_musica_modo(0);
+        }
+    }
+
+    pecador dibujar_escena(yorl) -> nadarl {
+        fistro spr_ch = yorl.sprites["chiquito"];
+        fistro spr_en = yorl.sprites["enemies"];
+        fistro spr_me = yorl.sprites["mereterica"];
+        fistro spr_br = yorl.sprites["bracula"];
+        fistro spr_ti = yorl.sprites["tiles"];
+        fistro spr_mo = yorl.sprites["moon"];
+
+        yorl.sala.dibujar_fondo(yorl.cam_x, yorl.frame_n, spr_ti, spr_mo);
+
+        grijander (cur en yorl.sala.curativos) { cur.dibujar(yorl.cam_x, spr_ti); }
+        grijander (esq en yorl.sala.esqueletos) { esq.dibujar(yorl.cam_x, spr_en); }
+        grijander (mur en yorl.sala.murcielagos) { mur.dibujar(yorl.cam_x, spr_en); }
+        tedacuen (yorl.sala.es_sala_midboss) {
+            grijander (gc en yorl.sala.guardias) { gc.dibujar(yorl.cam_x, spr_me); }
+        }
+        tedacuen (yorl.sala.es_sala_jefe) {
+            yorl.sala.bracula.dibujar(yorl.cam_x, spr_br);
+        }
+        yorl.jugador.dibujar(yorl.cam_x, spr_ch, spr_ti);
+        grijander (p en yorl.proyectiles) { p.dibujar(yorl.cam_x, spr_ti, spr_en); }
+        grijander (tf en yorl.flotantes) { tf.dibujar(yorl.cam_x); }
+
+        dibujar_hud(yorl.jugador, yorl.sala, yorl.musica_on);
+    }
+
+    pecador paso_frame(yorl) -> nadarl {
+        cv_iniciar_frame();
+        yorl.frame_n = yorl.frame_n + 1;
+
+        // Toggle música con M en cualquier momento
+        tedacuen (cv_tecla_pulsada(TECLA_MUTE())) {
+            yorl.musica_on = !yorl.musica_on;
+            tedacuen (!yorl.musica_on) {
+                cv_musica_modo(0);
+            } sinorl tedacuen (yorl.estado == 5) {
+                cv_musica_modo(3);
+            } sinorl tedacuen (yorl.sala_idx == 3 && !yorl.sala.midboss_derrotado && (yorl.estado == 1 || yorl.estado == 2)) {
+                cv_musica_modo(4);
+            } sinorl tedacuen (yorl.sala_idx == 6 && (yorl.estado == 1 || yorl.estado == 2)) {
+                cv_musica_modo(2);
+            } sinorl tedacuen (yorl.estado == 1 || yorl.estado == 2) {
+                cv_musica_modo(1);
+            }
+        }
+
+        tedacuen (yorl.estado == 0) {
+            // Título
+            dibujar_titulo(yorl.frame_n, yorl.sprites["moon"], yorl.sprites["chiquito"], yorl.sprites["bracula"]);
+            tedacuen (cv_tecla_pulsada(TECLA_START())) {
+                yorl.iniciar_partida();
+            }
+        } sinorl tedacuen (yorl.estado == 1) {
+            // Jugando
+            yorl.actualizar_jugando();
+            yorl.dibujar_escena();
+        } sinorl tedacuen (yorl.estado == 2) {
+            // Diálogo narrativo
+            yorl.dibujar_escena();
+            dibujar_dialogo(yorl.dlg_hablante, yorl.dlg_l1, yorl.dlg_l2);
+            tedacuen (cv_tecla_pulsada(TECLA_START())) {
+                yorl.estado = yorl.dlg_despues_estado;
+            }
+        } sinorl tedacuen (yorl.estado == 3) {
+            // Pausa
+            yorl.dibujar_escena();
+            dibujar_pausa();
+            tedacuen (cv_tecla_pulsada(TECLA_PAUSA())) {
+                yorl.estado = 1;
+            } sinorl tedacuen (cv_tecla_pulsada(TECLA_START())) {
+                yorl.iniciar_partida();
+            }
+        } sinorl tedacuen (yorl.estado == 4) {
+            // Game Over
+            dibujar_gameover(yorl.jugador.puntos);
+            tedacuen (cv_tecla_pulsada(TECLA_START())) {
+                yorl.iniciar_partida();
+            }
+        } sinorl {
+            // Victoria
+            dibujar_victoria(yorl.jugador.puntos, yorl.sprites["chiquito"], yorl.sprites["moon"]);
+            tedacuen (cv_tecla_pulsada(TECLA_START())) {
+                yorl.iniciar_partida();
+            }
+        }
+
+        cv_terminar_frame();
+    }
+
+    pecador ejecutar(yorl) -> nadarl {
+        kandemor (cv_ventana_abierta()) {
+            yorl.paso_frame();
+        }
+    }
+}
+
+exportarl pecador chiquitovania_arrancar() -> enterorl {
+    tedacuen (!cv_init("ChiquitoVania: La Maldicion del Conde Bracula", PANTALLA_W(), PANTALLA_H(), 2)) {
+        taluegolucas 1;
+    }
+    fistro juego = Juego();
+    juego.ejecutar();
+    cv_cerrar();
+    taluegolucas 0;
+}
+
+pecador principal() -> enterorl {
+    taluegolucas chiquitovania_arrancar();
+}

@@ -1,0 +1,208 @@
+// ============================================================================
+// ChiquitoVania — Clase base Entidad, Proyectiles, Curaciones y Textos Flotantes
+// ============================================================================
+
+condemor Entidad {
+    x: decimarl;
+    y: decimarl;
+    vx: decimarl;
+    vy: decimarl;
+    w: decimarl;
+    h: decimarl;
+    vida: enterorl;
+    vida_max: enterorl;
+    dir: enterorl;
+    activo: booleanorl;
+    en_suelo: booleanorl;
+    invuln_t: enterorl;
+    flash_t: enterorl;
+    anim_t: enterorl;
+
+    parirl(yorl, x: decimarl, y: decimarl, w: decimarl, h: decimarl, vida_max: enterorl) {
+        yorl.x = x;
+        yorl.y = y;
+        yorl.vx = 0.0;
+        yorl.vy = 0.0;
+        yorl.w = w;
+        yorl.h = h;
+        yorl.vida = vida_max;
+        yorl.vida_max = vida_max;
+        yorl.dir = 1;
+        yorl.activo = sirl;
+        yorl.en_suelo = norl;
+        yorl.invuln_t = 0;
+        yorl.flash_t = 0;
+        yorl.anim_t = 0;
+    }
+
+    pecador centro_x(yorl) -> decimarl {
+        taluegolucas yorl.x + yorl.w * 0.5;
+    }
+
+    pecador centro_y(yorl) -> decimarl {
+        taluegolucas yorl.y + yorl.h * 0.5;
+    }
+
+    pecador choca_con(yorl, otra: Entidad) -> booleanorl {
+        tedacuen (!yorl.activo || !otra.activo) {
+            taluegolucas norl;
+        }
+        taluegolucas caja_choca(yorl.x, yorl.y, yorl.w, yorl.h, otra.x, otra.y, otra.w, otra.h);
+    }
+
+    pecador recibir_dano(yorl, cantidad: enterorl) -> booleanorl {
+        tedacuen (!yorl.activo || yorl.invuln_t > 0) {
+            taluegolucas norl;
+        }
+        yorl.vida = yorl.vida - cantidad;
+        yorl.flash_t = 10;
+        tedacuen (yorl.vida <= 0) {
+            yorl.vida = 0;
+            yorl.activo = norl;
+        }
+        taluegolucas sirl;
+    }
+
+    pecador tick_base(yorl) -> nadarl {
+        yorl.anim_t = yorl.anim_t + 1;
+        tedacuen (yorl.invuln_t > 0) {
+            yorl.invuln_t = yorl.invuln_t - 1;
+        }
+        tedacuen (yorl.flash_t > 0) {
+            yorl.flash_t = yorl.flash_t - 1;
+        }
+    }
+}
+
+// Proyectil: tipo 0 = Onda "¡Jarl!" (jugador), 1 = Hueso (esqueleto), 2 = Bola de fuego (Brácula)
+condemor Proyectil paparl Entidad {
+    tipo: enterorl;
+    es_jugador: booleanorl;
+    dano: enterorl;
+    ttl: enterorl;
+    gravedad: decimarl;
+
+    parirl(yorl, x: decimarl, y: decimarl, vx: decimarl, vy: decimarl, tipo: enterorl, es_jugador: booleanorl, dano: enterorl) {
+        paparl.parirl(x, y, 12.0, 12.0, 1);
+        yorl.vx = vx;
+        yorl.vy = vy;
+        yorl.tipo = tipo;
+        yorl.es_jugador = es_jugador;
+        yorl.dano = dano;
+        yorl.ttl = 180;
+        tedacuen (tipo == 1) {
+            yorl.gravedad = 0.20;
+        } sinorl {
+            yorl.gravedad = 0.0;
+        }
+    }
+
+    pecador actualizar(yorl, ancho_sala: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.tick_base();
+        yorl.vy = yorl.vy + yorl.gravedad;
+        yorl.x = yorl.x + yorl.vx;
+        yorl.y = yorl.y + yorl.vy;
+        yorl.ttl = yorl.ttl - 1;
+        tedacuen (yorl.ttl <= 0 || yorl.x < -32.0 || yorl.x > a_decimarl(ancho_sala + 32) || yorl.y > 300.0 || yorl.y < 10.0) {
+            yorl.activo = norl;
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_tiles: enterorl, spr_enemies: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        fistro dx = a_enterorl(yorl.x) - cam_x - 2;
+        fistro dy = a_enterorl(yorl.y) - 2;
+        tedacuen (yorl.tipo == 0) {
+            // Onda "¡Jarl!" (tile 10)
+            cv_dibujar_sprite(spr_tiles, 160, 0, 16, 16, dx, dy, yorl.vx < 0.0, 0);
+        } sinorl tedacuen (yorl.tipo == 1) {
+            // Hueso giratorio (frame 5 de enemies.png = x 120)
+            fistro flip = ((yorl.anim_t / 6) % 2) == 1;
+            cv_dibujar_sprite(spr_enemies, 120, 0, 24, 24, dx - 4, dy - 4, flip, 0);
+        } sinorl tedacuen (yorl.tipo == 2) {
+            // Bola de fuego de Brácula (tile 9 = x 144)
+            fistro flip_f = ((yorl.anim_t / 5) % 2) == 1;
+            cv_dibujar_sprite(spr_tiles, 144, 0, 16, 16, dx, dy, flip_f, 0);
+        } sinorl {
+            // Boletín de multa volador de La Meretérica (papel blanco con sello rojo)
+            cv_rect(dx + 2, dy + 2, 10, 12, 20, 20, 28, 255);
+            cv_rect(dx + 3, dy + 3, 8, 10, 242, 245, 252, 255);
+            cv_rect(dx + 4, dy + 5, 6, 2, 215, 42, 52, 255);
+            cv_rect(dx + 4, dy + 8, 5, 1, 45, 50, 68, 255);
+            cv_rect(dx + 4, dy + 10, 6, 1, 45, 50, 68, 255);
+        }
+    }
+}
+
+// Corazón / Jamoncito curativo que sueltan enemigos y antorchas
+condemor ObjetoCurativo paparl Entidad {
+    valor_vida: enterorl;
+    valor_jarl: enterorl;
+    ttl: enterorl;
+
+    parirl(yorl, x: decimarl, y: decimarl, valor_vida: enterorl, valor_jarl: enterorl) {
+        paparl.parirl(x, y, 12.0, 12.0, 1);
+        yorl.valor_vida = valor_vida;
+        yorl.valor_jarl = valor_jarl;
+        yorl.ttl = 480;
+    }
+
+    pecador actualizar(yorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.tick_base();
+        yorl.ttl = yorl.ttl - 1;
+        tedacuen (yorl.ttl <= 0) {
+            yorl.activo = norl;
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_tiles: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        tedacuen (yorl.ttl < 90 && ((yorl.ttl / 5) % 2) == 0) {
+            taluegolucas;
+        }
+        fistro bob = 0;
+        tedacuen (((yorl.anim_t / 15) % 2) == 1) {
+            bob = -2;
+        }
+        cv_dibujar_sprite(spr_tiles, 128, 0, 16, 16, a_enterorl(yorl.x) - cam_x - 2, a_enterorl(yorl.y) - 2 + bob, norl, 0);
+    }
+}
+
+// Texto flotante con frases de Chiquito o números de daño
+condemor TextoFlotante {
+    texto: textorl;
+    x: decimarl;
+    y: decimarl;
+    ttl: enterorl;
+    r: enterorl;
+    g: enterorl;
+    b: enterorl;
+    activo: booleanorl;
+
+    parirl(yorl, texto: textorl, x: decimarl, y: decimarl, r: enterorl, g: enterorl, b: enterorl) {
+        yorl.texto = texto;
+        yorl.x = x;
+        yorl.y = y;
+        yorl.ttl = 48;
+        yorl.r = r;
+        yorl.g = g;
+        yorl.b = b;
+        yorl.activo = sirl;
+    }
+
+    pecador actualizar(yorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.y = yorl.y - 0.55;
+        yorl.ttl = yorl.ttl - 1;
+        tedacuen (yorl.ttl <= 0) {
+            yorl.activo = norl;
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        cv_texto(yorl.texto, a_enterorl(yorl.x) - cam_x, a_enterorl(yorl.y), 1, yorl.r, yorl.g, yorl.b);
+    }
+}

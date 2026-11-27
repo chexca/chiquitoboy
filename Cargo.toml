@@ -1,0 +1,24 @@
+[package]
+name = "chiquitoboy"
+version = "0.1.0"
+edition = "2021"
+description = "ChiquitoBoy: consola portátil retro 32-bit basada en la CPU ChPU"
+
+[lib]
+name = "chiquitoboy"
+path = "src/lib.rs"
+
+[[bin]]
+name = "chiquitoboy"
+path = "src/main.rs"
+
+[[bin]]
+name = "chb-pack"
+path = "src/bin/chb_pack.rs"
+
+[dependencies]
+minifb = "0.27"
+cpal = "0.15"
+png = "0.17"
+serde_json = "1"
+rfd = "0.15"

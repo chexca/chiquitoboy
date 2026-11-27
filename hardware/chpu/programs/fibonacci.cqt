@@ -1,0 +1,19 @@
+// Fibonacci recursivo en ChiquitoRL compilado para la ChPU de 32 bits
+pecador fibonacci(n: enterorl) -> enterorl {
+    tedacuen (n <= 1) {
+        taluegolucas n;
+    }
+    taluegolucas fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+pecador principal() -> enterorl {
+    porlagloria limite = 10;
+    fistro i = 0;
+
+    kandemor (i <= limite) {
+        jarl(fibonacci(i));
+        i = i + 1;
+    }
+
+    taluegolucas 0;
+}

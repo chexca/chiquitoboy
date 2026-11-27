@@ -1,0 +1,80 @@
+// ============================================================================
+// ChiquitoVania — Declaraciones FFI (externorl) hacia el puente C11
+// ============================================================================
+
+externorl pecador cv_init(titulo: textorl, ancho: enterorl, alto: enterorl, escala: enterorl) -> booleanorl;
+externorl pecador cv_ventana_abierta() -> booleanorl;
+externorl pecador cv_iniciar_frame() -> nadarl;
+externorl pecador cv_terminar_frame() -> nadarl;
+externorl pecador cv_cerrar() -> nadarl;
+
+externorl pecador cv_limpiar(r: enterorl, g: enterorl, b: enterorl) -> nadarl;
+externorl pecador cv_rect(x: enterorl, y: enterorl, w: enterorl, h: enterorl, r: enterorl, g: enterorl, b: enterorl, a: enterorl) -> nadarl;
+externorl pecador cv_cargar_sprite(ruta: textorl) -> enterorl;
+externorl pecador cv_dibujar_sprite(id: enterorl, sx: enterorl, sy: enterorl, sw: enterorl, sh: enterorl, dx: enterorl, dy: enterorl, flip_x: booleanorl, flash: enterorl) -> nadarl;
+externorl pecador cv_texto(texto: textorl, x: enterorl, y: enterorl, escala: enterorl, r: enterorl, g: enterorl, b: enterorl) -> nadarl;
+
+externorl pecador cv_tecla(codigo: enterorl) -> booleanorl;
+externorl pecador cv_tecla_pulsada(codigo: enterorl) -> booleanorl;
+
+externorl pecador cv_sfx(id: enterorl) -> nadarl;
+externorl pecador cv_musica_modo(modo: enterorl) -> nadarl;
+externorl pecador cv_azar(min_val: enterorl, max_val: enterorl) -> enterorl;
+
+// --- Constantes de pantalla ---
+pecador PANTALLA_W() -> enterorl { taluegolucas 480; }
+pecador PANTALLA_H() -> enterorl { taluegolucas 270; }
+pecador HUD_H() -> enterorl { taluegolucas 34; }
+
+// --- Constantes de teclado ---
+pecador TECLA_IZQ() -> enterorl { taluegolucas 1; }
+pecador TECLA_DER() -> enterorl { taluegolucas 2; }
+pecador TECLA_ARR() -> enterorl { taluegolucas 3; }
+pecador TECLA_ABA() -> enterorl { taluegolucas 4; }
+pecador TECLA_SALTO() -> enterorl { taluegolucas 5; }
+pecador TECLA_ATAQUE() -> enterorl { taluegolucas 6; }
+pecador TECLA_ESPECIAL() -> enterorl { taluegolucas 7; }
+pecador TECLA_START() -> enterorl { taluegolucas 8; }
+pecador TECLA_PAUSA() -> enterorl { taluegolucas 9; }
+pecador TECLA_MUTE() -> enterorl { taluegolucas 10; }
+
+// --- Constantes de SFX ---
+pecador SFX_LATIGO() -> enterorl { taluegolucas 1; }
+pecador SFX_SALTO() -> enterorl { taluegolucas 2; }
+pecador SFX_GOLPE() -> enterorl { taluegolucas 3; }
+pecador SFX_DANO() -> enterorl { taluegolucas 4; }
+pecador SFX_FUEGO() -> enterorl { taluegolucas 5; }
+pecador SFX_TELEPORT() -> enterorl { taluegolucas 6; }
+pecador SFX_CURA() -> enterorl { taluegolucas 7; }
+pecador SFX_JARL() -> enterorl { taluegolucas 8; }
+pecador SFX_VICTORIA() -> enterorl { taluegolucas 9; }
+pecador SFX_GAMEOVER() -> enterorl { taluegolucas 10; }
+
+// --- Utilidades matemáticas ---
+pecador abs_dec(v: decimarl) -> decimarl {
+    tedacuen (v < 0.0) {
+        taluegolucas -v;
+    }
+    taluegolucas v;
+}
+
+pecador clamp_dec(v: decimarl, min_v: decimarl, max_v: decimarl) -> decimarl {
+    tedacuen (v < min_v) { taluegolucas min_v; }
+    tedacuen (v > max_v) { taluegolucas max_v; }
+    taluegolucas v;
+}
+
+pecador max_ent(a: enterorl, b: enterorl) -> enterorl {
+    tedacuen (a > b) { taluegolucas a; }
+    taluegolucas b;
+}
+
+pecador min_ent(a: enterorl, b: enterorl) -> enterorl {
+    tedacuen (a < b) { taluegolucas a; }
+    taluegolucas b;
+}
+
+pecador caja_choca(ax: decimarl, ay: decimarl, aw: decimarl, ah: decimarl,
+                   bx: decimarl, by: decimarl, bw: decimarl, bh: decimarl) -> booleanorl {
+    taluegolucas ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}

@@ -1,0 +1,138 @@
+// ============================================================================
+// ChiquitoVania — Enemigos del Castillo: FistroEsqueleto y Murcielagorl
+// ============================================================================
+
+condemor FistroEsqueleto paparl Entidad {
+    patrulla_min: decimarl;
+    patrulla_max: decimarl;
+    lanzar_cd: enterorl;
+    lanzar_anim: enterorl;
+
+    parirl(yorl, x: decimarl, y: decimarl, min_x: decimarl, max_x: decimarl) {
+        paparl.parirl(x, y, 16.0, 22.0, 32);
+        yorl.patrulla_min = min_x;
+        yorl.patrulla_max = max_x;
+        yorl.lanzar_cd = 90 + cv_azar(0, 50);
+        yorl.lanzar_anim = 0;
+        yorl.vx = 0.85;
+        yorl.dir = 1;
+    }
+
+    pecador actualizar(yorl, jugador: Chiquito, proyectiles: [Proyectil]) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.tick_base();
+
+        tedacuen (yorl.lanzar_anim > 0) {
+            yorl.lanzar_anim = yorl.lanzar_anim - 1;
+        }
+
+        fistro dist_x = jugador.centro_x() - yorl.centro_x();
+        fistro abs_dx = abs_dec(dist_x);
+
+        // Patrulla horizontal
+        yorl.x = yorl.x + yorl.vx;
+        tedacuen (yorl.x <= yorl.patrulla_min) {
+            yorl.x = yorl.patrulla_min;
+            yorl.vx = 0.85;
+            yorl.dir = 1;
+        } sinorl tedacuen (yorl.x >= yorl.patrulla_max) {
+            yorl.x = yorl.patrulla_max;
+            yorl.vx = -0.85;
+            yorl.dir = -1;
+        }
+
+        // Lanza huesos si Chiquito está a rango
+        tedacuen (yorl.lanzar_cd > 0) {
+            yorl.lanzar_cd = yorl.lanzar_cd - 1;
+        } sinorl tedacuen (abs_dx < 210.0) {
+            fistro d = 1;
+            tedacuen (dist_x < 0.0) { d = -1; }
+            yorl.dir = d;
+            yorl.lanzar_anim = 18;
+            yorl.lanzar_cd = 115 + cv_azar(0, 45);
+            fistro bvx = a_decimarl(d) * 2.5;
+            fistro bvy = -4.2;
+            empujarl(proyectiles, Proyectil(yorl.centro_x() - 4.0, yorl.y + 2.0, bvx, bvy, 1, norl, 12));
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_enemies: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        fistro frame = (yorl.anim_t / 14) % 2;
+        tedacuen (yorl.lanzar_anim > 0) {
+            frame = 2;
+        }
+        fistro flash = 0;
+        tedacuen (yorl.flash_t > 0) { flash = 1; }
+        fistro flip = yorl.dir < 0;
+        cv_dibujar_sprite(spr_enemies, frame * 24, 0, 24, 24, a_enterorl(yorl.x) - cam_x - 4, a_enterorl(yorl.y) - 2, flip, flash);
+    }
+}
+
+condemor Murcielagorl paparl Entidad {
+    base_y: decimarl;
+    fase: enterorl;
+    despierto: booleanorl;
+
+    parirl(yorl, x: decimarl, y: decimarl) {
+        paparl.parirl(x, y, 18.0, 14.0, 18);
+        yorl.base_y = y;
+        yorl.fase = cv_azar(0, 60);
+        yorl.despierto = norl;
+        yorl.dir = -1;
+    }
+
+    pecador actualizar(yorl, jugador: Chiquito, ancho_sala: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.tick_base();
+        yorl.fase = yorl.fase + 1;
+
+        fistro dx = jugador.centro_x() - yorl.centro_x();
+        fistro dy = jugador.centro_y() - yorl.centro_y();
+
+        tedacuen (!yorl.despierto && abs_dec(dx) < 230.0) {
+            yorl.despierto = sirl;
+        }
+
+        tedacuen (yorl.despierto) {
+            tedacuen (dx < -4.0) {
+                yorl.vx = -1.45;
+                yorl.dir = -1;
+            } sinorl tedacuen (dx > 4.0) {
+                yorl.vx = 1.45;
+                yorl.dir = 1;
+            } sinorl {
+                yorl.vx = 0.0;
+            }
+
+            // Aproximación vertical con onda triangular suave
+            fistro onda = a_decimarl((yorl.fase % 40) - 20);
+            tedacuen (onda < 0.0) { onda = -onda; }
+            fistro offset_y = (onda - 10.0) * 0.16;
+
+            fistro paso_y = 0.0;
+            tedacuen (dy > 8.0) { paso_y = 0.75; }
+            sinorl tedacuen (dy < -8.0) { paso_y = -0.75; }
+
+            yorl.x = clamp_dec(yorl.x + yorl.vx, 16.0, a_decimarl(ancho_sala - 34));
+            yorl.y = clamp_dec(yorl.y + paso_y + offset_y, 44.0, 224.0);
+        } sinorl {
+            // Aleteo en espera
+            fistro t = yorl.fase % 40;
+            tedacuen (t < 20) {
+                yorl.y = yorl.base_y + a_decimarl(t) * 0.25;
+            } sinorl {
+                yorl.y = yorl.base_y + a_decimarl(40 - t) * 0.25;
+            }
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_enemies: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        fistro frame = 3 + ((yorl.anim_t / 8) % 2);
+        fistro flash = 0;
+        tedacuen (yorl.flash_t > 0) { flash = 1; }
+        fistro flip = yorl.dir > 0;
+        cv_dibujar_sprite(spr_enemies, frame * 24, 0, 24, 24, a_enterorl(yorl.x) - cam_x - 3, a_enterorl(yorl.y) - 5, flip, flash);
+    }
+}

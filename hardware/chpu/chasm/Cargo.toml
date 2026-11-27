@@ -1,0 +1,13 @@
+[package]
+name = "chasm"
+version = "0.1.0"
+edition = "2021"
+description = "Ensamblador ChPU (chasm) con estilo Chiquito de la Calzada"
+
+[lib]
+name = "chasm"
+path = "src/lib.rs"
+
+[[bin]]
+name = "chasm"
+path = "src/main.rs"

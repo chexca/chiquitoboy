@@ -1,0 +1,355 @@
+// ============================================================================
+// ChiquitoVania — 6 Salas Góticas (2 Pantallas + La Meretérica + 2 Pantallas + Conde Brácula)
+// ============================================================================
+
+condemor Plataforma {
+    x: decimarl;
+    y: decimarl;
+    w: decimarl;
+    h: decimarl;
+    es_suelo: booleanorl;
+
+    parirl(yorl, x: decimarl, y: decimarl, w: decimarl, h: decimarl, es_suelo: booleanorl) {
+        yorl.x = x;
+        yorl.y = y;
+        yorl.w = w;
+        yorl.h = h;
+        yorl.es_suelo = es_suelo;
+    }
+}
+
+condemor Antorcha {
+    x: decimarl;
+    y: decimarl;
+    activa: booleanorl;
+
+    parirl(yorl, x: decimarl, y: decimarl) {
+        yorl.x = x;
+        yorl.y = y;
+        yorl.activa = sirl;
+    }
+}
+
+condemor Pincho {
+    x: decimarl;
+    y: decimarl;
+    w: decimarl;
+    h: decimarl;
+
+    parirl(yorl, x: decimarl, y: decimarl, w: decimarl) {
+        yorl.x = x;
+        yorl.y = y;
+        yorl.w = w;
+        yorl.h = 12.0;
+    }
+}
+
+condemor Sala {
+    numero: enterorl;
+    nombre: textorl;
+    ancho: enterorl;
+    puerta_x: decimarl;
+    puerta_y: decimarl;
+    tiene_puerta: booleanorl;
+    es_sala_midboss: booleanorl;
+    es_sala_jefe: booleanorl;
+    midboss_derrotado: booleanorl;
+    plataformas: [Plataforma];
+    antorchas: [Antorcha];
+    pinchos: [Pincho];
+    esqueletos: [FistroEsqueleto];
+    murcielagos: [Murcielagorl];
+    guardias: [GuardiaMereterica];
+    curativos: [ObjetoCurativo];
+    bracula: CondeBracula;
+
+    parirl(yorl, num: enterorl) {
+        yorl.numero = num;
+        yorl.nombre = "";
+        yorl.ancho = 960;
+        yorl.puerta_x = 912.0;
+        yorl.puerta_y = 200.0;
+        yorl.tiene_puerta = sirl;
+        yorl.es_sala_midboss = norl;
+        yorl.es_sala_jefe = norl;
+        yorl.midboss_derrotado = norl;
+        yorl.plataformas = [];
+        yorl.antorchas = [];
+        yorl.pinchos = [];
+        yorl.esqueletos = [];
+        yorl.murcielagos = [];
+        yorl.guardias = [];
+        yorl.curativos = [];
+        yorl.bracula = CondeBracula(368.0, 166.0);
+        yorl.bracula.activo = norl;
+
+        tedacuen (num == 1) {
+            yorl.construir_sala_1();
+        } sinorl tedacuen (num == 2) {
+            yorl.construir_sala_2();
+        } sinorl tedacuen (num == 3) {
+            yorl.construir_sala_3_mereterica();
+        } sinorl tedacuen (num == 4) {
+            yorl.construir_sala_4();
+        } sinorl tedacuen (num == 5) {
+            yorl.construir_sala_5();
+        } sinorl {
+            yorl.construir_sala_6_bracula();
+        }
+    }
+
+    pecador construir_sala_1(yorl) -> nadarl {
+        yorl.nombre = "SALA 1: PATIO DE LA PRADERA MALDITA";
+        yorl.ancho = 960;
+        yorl.tiene_puerta = sirl;
+        yorl.puerta_x = 912.0;
+        yorl.puerta_y = 200.0;
+
+        empujarl(yorl.plataformas, Plataforma(0.0, 232.0, 960.0, 38.0, sirl));
+        empujarl(yorl.plataformas, Plataforma(176.0, 182.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(336.0, 146.0, 112.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(528.0, 178.0, 112.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(704.0, 142.0, 96.0, 16.0, norl));
+
+        empujarl(yorl.antorchas, Antorcha(120.0, 204.0));
+        empujarl(yorl.antorchas, Antorcha(384.0, 122.0));
+        empujarl(yorl.antorchas, Antorcha(620.0, 204.0));
+        empujarl(yorl.antorchas, Antorcha(832.0, 204.0));
+
+        empujarl(yorl.pinchos, Pincho(464.0, 220.0, 32.0));
+
+        empujarl(yorl.esqueletos, FistroEsqueleto(260.0, 210.0, 210.0, 340.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(560.0, 156.0, 532.0, 620.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(770.0, 210.0, 700.0, 860.0));
+        empujarl(yorl.murcielagos, Murcielagorl(410.0, 92.0));
+        empujarl(yorl.murcielagos, Murcielagorl(740.0, 86.0));
+    }
+
+    pecador construir_sala_2(yorl) -> nadarl {
+        yorl.nombre = "SALA 2: GALERIA DE LOS PECADORES";
+        yorl.ancho = 960;
+        yorl.tiene_puerta = sirl;
+        yorl.puerta_x = 912.0;
+        yorl.puerta_y = 200.0;
+
+        empujarl(yorl.plataformas, Plataforma(0.0, 232.0, 960.0, 38.0, sirl));
+        empujarl(yorl.plataformas, Plataforma(128.0, 184.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(272.0, 148.0, 112.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(448.0, 174.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(592.0, 138.0, 128.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(768.0, 180.0, 96.0, 16.0, norl));
+
+        empujarl(yorl.pinchos, Pincho(240.0, 220.0, 48.0));
+        empujarl(yorl.pinchos, Pincho(544.0, 220.0, 48.0));
+
+        empujarl(yorl.antorchas, Antorcha(168.0, 160.0));
+        empujarl(yorl.antorchas, Antorcha(488.0, 150.0));
+        empujarl(yorl.antorchas, Antorcha(656.0, 114.0));
+        empujarl(yorl.antorchas, Antorcha(848.0, 204.0));
+
+        empujarl(yorl.curativos, ObjetoCurativo(648.0, 120.0, 30, 35));
+
+        empujarl(yorl.esqueletos, FistroEsqueleto(300.0, 126.0, 276.0, 366.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(420.0, 210.0, 340.0, 500.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(620.0, 116.0, 596.0, 702.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(790.0, 210.0, 700.0, 860.0));
+        empujarl(yorl.murcielagos, Murcielagorl(220.0, 96.0));
+        empujarl(yorl.murcielagos, Murcielagorl(520.0, 84.0));
+        empujarl(yorl.murcielagos, Murcielagorl(810.0, 92.0));
+    }
+
+    pecador construir_sala_3_mereterica(yorl) -> nadarl {
+        yorl.nombre = "SALA 3: CONTROL DE LA MERETERICA";
+        yorl.ancho = 480;
+        yorl.tiene_puerta = norl;
+        yorl.puerta_x = 436.0;
+        yorl.puerta_y = 200.0;
+        yorl.es_sala_midboss = sirl;
+
+        empujarl(yorl.plataformas, Plataforma(0.0, 232.0, 480.0, 38.0, sirl));
+        empujarl(yorl.plataformas, Plataforma(88.0, 162.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(296.0, 162.0, 96.0, 16.0, norl));
+
+        empujarl(yorl.antorchas, Antorcha(44.0, 204.0));
+        empujarl(yorl.antorchas, Antorcha(420.0, 204.0));
+
+        // Dos Guardia Civiles: Cabo Fistro y Sargento Lucas
+        empujarl(yorl.guardias, GuardiaMereterica(300.0, 190.0, 0));
+        empujarl(yorl.guardias, GuardiaMereterica(392.0, 190.0, 1));
+    }
+
+    pecador construir_sala_4(yorl) -> nadarl {
+        yorl.nombre = "SALA 4: CATACUMBAS DEL CUARTELILLO";
+        yorl.ancho = 960;
+        yorl.tiene_puerta = sirl;
+        yorl.puerta_x = 912.0;
+        yorl.puerta_y = 200.0;
+
+        empujarl(yorl.plataformas, Plataforma(0.0, 232.0, 960.0, 38.0, sirl));
+        empujarl(yorl.plataformas, Plataforma(112.0, 184.0, 80.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(240.0, 144.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(384.0, 114.0, 112.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(544.0, 166.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(688.0, 134.0, 112.0, 16.0, norl));
+
+        empujarl(yorl.pinchos, Pincho(208.0, 220.0, 48.0));
+        empujarl(yorl.pinchos, Pincho(448.0, 220.0, 64.0));
+        empujarl(yorl.pinchos, Pincho(736.0, 220.0, 48.0));
+
+        empujarl(yorl.antorchas, Antorcha(144.0, 160.0));
+        empujarl(yorl.antorchas, Antorcha(432.0, 90.0));
+        empujarl(yorl.antorchas, Antorcha(584.0, 142.0));
+        empujarl(yorl.antorchas, Antorcha(848.0, 204.0));
+
+        empujarl(yorl.esqueletos, FistroEsqueleto(264.0, 122.0, 244.0, 320.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(340.0, 210.0, 270.0, 430.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(560.0, 144.0, 548.0, 622.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(712.0, 112.0, 692.0, 782.0));
+        empujarl(yorl.murcielagos, Murcielagorl(320.0, 84.0));
+        empujarl(yorl.murcielagos, Murcielagorl(600.0, 88.0));
+        empujarl(yorl.murcielagos, Murcielagorl(820.0, 92.0));
+    }
+
+    pecador construir_sala_5(yorl) -> nadarl {
+        yorl.nombre = "SALA 5: TORRE DEL RELOJ DE LOS COBARDES";
+        yorl.ancho = 960;
+        yorl.tiene_puerta = sirl;
+        yorl.puerta_x = 912.0;
+        yorl.puerta_y = 200.0;
+
+        empujarl(yorl.plataformas, Plataforma(0.0, 232.0, 960.0, 38.0, sirl));
+        empujarl(yorl.plataformas, Plataforma(96.0, 184.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(224.0, 144.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(352.0, 180.0, 112.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(512.0, 136.0, 112.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(672.0, 108.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(784.0, 164.0, 80.0, 16.0, norl));
+
+        empujarl(yorl.pinchos, Pincho(192.0, 220.0, 48.0));
+        empujarl(yorl.pinchos, Pincho(480.0, 220.0, 64.0));
+        empujarl(yorl.pinchos, Pincho(688.0, 220.0, 64.0));
+
+        empujarl(yorl.antorchas, Antorcha(128.0, 160.0));
+        empujarl(yorl.antorchas, Antorcha(400.0, 156.0));
+        empujarl(yorl.antorchas, Antorcha(712.0, 84.0));
+        empujarl(yorl.antorchas, Antorcha(864.0, 204.0));
+
+        // Jamoncito curativo justo antes del Conde Brácula
+        empujarl(yorl.curativos, ObjetoCurativo(704.0, 90.0, 35, 45));
+
+        empujarl(yorl.esqueletos, FistroEsqueleto(244.0, 122.0, 228.0, 304.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(380.0, 158.0, 356.0, 446.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(536.0, 114.0, 516.0, 606.0));
+        empujarl(yorl.esqueletos, FistroEsqueleto(800.0, 210.0, 760.0, 872.0));
+        empujarl(yorl.murcielagos, Murcielagorl(260.0, 82.0));
+        empujarl(yorl.murcielagos, Murcielagorl(470.0, 86.0));
+        empujarl(yorl.murcielagos, Murcielagorl(640.0, 78.0));
+        empujarl(yorl.murcielagos, Murcielagorl(840.0, 92.0));
+    }
+
+    pecador construir_sala_6_bracula(yorl) -> nadarl {
+        yorl.nombre = "SALA 6: TRONO DEL CONDE BRACULA";
+        yorl.ancho = 480;
+        yorl.tiene_puerta = norl;
+        yorl.es_sala_jefe = sirl;
+
+        empujarl(yorl.plataformas, Plataforma(0.0, 232.0, 480.0, 38.0, sirl));
+        empujarl(yorl.plataformas, Plataforma(104.0, 158.0, 96.0, 16.0, norl));
+        empujarl(yorl.plataformas, Plataforma(280.0, 158.0, 96.0, 16.0, norl));
+
+        empujarl(yorl.antorchas, Antorcha(48.0, 204.0));
+        empujarl(yorl.antorchas, Antorcha(416.0, 204.0));
+
+        yorl.bracula = CondeBracula(368.0, 166.0);
+        yorl.bracula.activo = sirl;
+    }
+
+    pecador dibujar_fondo(yorl, cam_x: enterorl, frame_n: enterorl, spr_tiles: enterorl, spr_moon: enterorl) -> nadarl {
+        tedacuen (yorl.es_sala_jefe) {
+            cv_limpiar(22, 8, 26);
+        } sinorl tedacuen (yorl.es_sala_midboss) {
+            cv_limpiar(12, 22, 20);
+        } sinorl tedacuen (yorl.numero >= 4) {
+            cv_limpiar(14, 10, 26);
+        } sinorl {
+            cv_limpiar(16, 12, 30);
+        }
+
+        // Luna sangrienta con ligero paralaje
+        fistro luna_x = 340 - (cam_x / 5);
+        tedacuen (yorl.es_sala_jefe || yorl.es_sala_midboss) { luna_x = 208; }
+        cv_dibujar_sprite(spr_moon, 0, 0, 64, 64, luna_x, 42, norl, 0);
+
+        // Muro de ladrillos oscuros de fondo
+        fistro start_col = cam_x / 16;
+        fistro end_col = start_col + 32;
+        fistro col = start_col;
+        kandemor (col <= end_col) {
+            fistro sx = col * 16 - cam_x;
+            fistro row = 7;
+            kandemor (row < 15) {
+                fistro sy = row * 16;
+                tedacuen (row == 8 && (col % 6) == 2) {
+                    cv_dibujar_sprite(spr_tiles, 48, 0, 16, 16, sx, sy, norl, 0);
+                } sinorl tedacuen ((col % 8) == 0 && row >= 6) {
+                    cv_dibujar_sprite(spr_tiles, 176, 0, 16, 16, sx, sy, norl, 0);
+                } sinorl tedacuen (row >= 11) {
+                    cv_dibujar_sprite(spr_tiles, 32, 0, 16, 16, sx, sy, norl, 0);
+                }
+                row = row + 1;
+            }
+            col = col + 1;
+        }
+
+        // Plataformas y suelo
+        grijander (plat en yorl.plataformas) {
+            fistro tx_src = 16;
+            tedacuen (plat.es_suelo) { tx_src = 0; }
+            fistro px = a_enterorl(plat.x);
+            fistro py = a_enterorl(plat.y);
+            fistro pw = a_enterorl(plat.w);
+            fistro ph = a_enterorl(plat.h);
+            fistro cur_x = px;
+            kandemor (cur_x < px + pw) {
+                fistro cur_y = py;
+                kandemor (cur_y < py + ph) {
+                    fistro draw_x = cur_x - cam_x;
+                    tedacuen (draw_x > -16 && draw_x < PANTALLA_W()) {
+                        cv_dibujar_sprite(spr_tiles, tx_src, 0, 16, 16, draw_x, cur_y, norl, 0);
+                    }
+                    cur_y = cur_y + 16;
+                }
+                cur_x = cur_x + 16;
+            }
+        }
+
+        // Pinchos
+        grijander (pin en yorl.pinchos) {
+            fistro px = a_enterorl(pin.x);
+            fistro pw = a_enterorl(pin.w);
+            fistro cur_x = px;
+            kandemor (cur_x < px + pw) {
+                cv_dibujar_sprite(spr_tiles, 112, 0, 16, 16, cur_x - cam_x, a_enterorl(pin.y) - 4, norl, 0);
+                cur_x = cur_x + 16;
+            }
+        }
+
+        // Antorchas animadas
+        fistro ant_src = 64;
+        tedacuen (((frame_n / 10) % 2) == 1) { ant_src = 80; }
+        grijander (ant en yorl.antorchas) {
+            tedacuen (ant.activa) {
+                cv_dibujar_sprite(spr_tiles, ant_src, 0, 16, 16, a_enterorl(ant.x) - cam_x, a_enterorl(ant.y), norl, 0);
+            }
+        }
+
+        // Puerta gótica al siguiente nivel
+        tedacuen (yorl.tiene_puerta) {
+            fistro dx = a_enterorl(yorl.puerta_x) - cam_x;
+            fistro dy = a_enterorl(yorl.puerta_y);
+            cv_dibujar_sprite(spr_tiles, 96, 0, 16, 16, dx, dy, norl, 0);
+            cv_dibujar_sprite(spr_tiles, 96, 0, 16, 16, dx, dy + 16, norl, 0);
+            cv_texto("SALIDA", dx - 10, dy - 12, 1, 245, 210, 105);
+        }
+    }
+}

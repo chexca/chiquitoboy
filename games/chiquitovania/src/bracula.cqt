@@ -1,0 +1,216 @@
+// ============================================================================
+// ChiquitoVania — Jefe Final Multifase: El Conde Brácula (64x72 cabezón)
+// Inspirado en la película "Brácula: Condemor II" con peluca blanca siglo XVIII,
+// chorrera de encaje, capa carmesí, teletransporte, bolas de fuego y Fase 2 Alada.
+// ============================================================================
+
+condemor CondeBracula paparl Entidad {
+    fase: enterorl;
+    estado: enterorl;
+    estado_t: enterorl;
+    punto_idx: enterorl;
+    objetivo_x: decimarl;
+    objetivo_y: decimarl;
+    pidio_dialogo_f2: booleanorl;
+    ya_transformado: booleanorl;
+    contador_ataques: enterorl;
+
+    parirl(yorl, x: decimarl, y: decimarl) {
+        paparl.parirl(x, y, 48.0, 66.0, 260);
+        yorl.fase = 1;
+        yorl.estado = 0;
+        yorl.estado_t = 55;
+        yorl.punto_idx = 1;
+        yorl.objetivo_x = x;
+        yorl.objetivo_y = y;
+        yorl.pidio_dialogo_f2 = norl;
+        yorl.ya_transformado = norl;
+        yorl.contador_ataques = 0;
+        yorl.dir = -1;
+    }
+
+    pecador es_tangible(yorl) -> booleanorl {
+        taluegolucas yorl.activo && yorl.estado != 2 && yorl.estado != 3;
+    }
+
+    pecador punto_x(yorl, idx: enterorl) -> decimarl {
+        tedacuen (idx == 0) { taluegolucas 56.0; }
+        tedacuen (idx == 1) { taluegolucas 368.0; }
+        tedacuen (idx == 2) { taluegolucas 128.0; }
+        taluegolucas 296.0;
+    }
+
+    pecador punto_y(yorl, idx: enterorl) -> decimarl {
+        tedacuen (idx == 0) { taluegolucas 166.0; }
+        tedacuen (idx == 1) { taluegolucas 166.0; }
+        tedacuen (idx == 2) { taluegolucas 92.0; }
+        taluegolucas 92.0;
+    }
+
+    pecador disparar_abanico(yorl, jugador: Chiquito, proyectiles: [Proyectil], cantidad: enterorl) -> nadarl {
+        fistro d = 1.0;
+        tedacuen (jugador.centro_x() < yorl.centro_x()) { d = -1.0; }
+        fistro ox = yorl.centro_x() + d * 18.0;
+        fistro oy = yorl.y + 36.0;
+        fistro vel = 3.1;
+        tedacuen (yorl.fase == 2) { vel = 3.7; }
+
+        tedacuen (cantidad == 3) {
+            empujarl(proyectiles, Proyectil(ox, oy, d * vel, -1.1, 2, norl, 14));
+            empujarl(proyectiles, Proyectil(ox, oy, d * (vel + 0.3), 0.15, 2, norl, 14));
+            empujarl(proyectiles, Proyectil(ox, oy, d * vel, 1.25, 2, norl, 14));
+        } sinorl {
+            // Fase 2: 5 bolas en abanico / lluvia
+            empujarl(proyectiles, Proyectil(ox, oy, -2.6, 1.8, 2, norl, 16));
+            empujarl(proyectiles, Proyectil(ox, oy, -1.2, 2.7, 2, norl, 16));
+            empujarl(proyectiles, Proyectil(ox, oy, 0.0, 3.1, 2, norl, 16));
+            empujarl(proyectiles, Proyectil(ox, oy, 1.2, 2.7, 2, norl, 16));
+            empujarl(proyectiles, Proyectil(ox, oy, 2.6, 1.8, 2, norl, 16));
+        }
+        cv_sfx(SFX_FUEGO());
+    }
+
+    pecador recibir_golpe_jefe(yorl, dano: enterorl, flotantes: [TextoFlotante]) -> booleanorl {
+        tedacuen (!yorl.es_tangible()) { taluegolucas norl; }
+        fistro ok = paparl.recibir_dano(dano);
+        tedacuen (ok) {
+            cv_sfx(SFX_GOLPE());
+            empujarl(flotantes, TextoFlotante("-" + a_textorl(dano), yorl.x + 4.0, yorl.y - 8.0, 255, 120, 120));
+            tedacuen (!yorl.ya_transformado && yorl.vida > 0 && yorl.vida <= yorl.vida_max / 2) {
+                yorl.ya_transformado = sirl;
+                yorl.fase = 2;
+                yorl.pidio_dialogo_f2 = sirl;
+                yorl.estado = 4;
+                yorl.estado_t = 60;
+                yorl.x = 226.0;
+                yorl.y = 84.0;
+                cv_sfx(SFX_TELEPORT());
+            }
+        }
+        taluegolucas ok;
+    }
+
+    pecador actualizar(yorl, jugador: Chiquito, proyectiles: [Proyectil], murcielagos: [Murcielagorl], flotantes: [TextoFlotante]) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+        yorl.tick_base();
+
+        tedacuen (jugador.centro_x() < yorl.centro_x()) {
+            yorl.dir = -1;
+        } sinorl {
+            yorl.dir = 1;
+        }
+
+        yorl.estado_t = yorl.estado_t - 1;
+
+        tedacuen (yorl.fase == 1) {
+            // --- FASE 1: El Conde Brácula clásico (teletransporte + fuego + murciélagos) ---
+            tedacuen (yorl.estado == 0) {
+                // Espera antes de invocar
+                tedacuen (yorl.estado_t <= 0) {
+                    yorl.estado = 1;
+                    yorl.estado_t = 42;
+                    yorl.contador_ataques = yorl.contador_ataques + 1;
+                    yorl.disparar_abanico(jugador, proyectiles, 3);
+                    fistro tx_f = clamp_dec(yorl.x - 62.0, 8.0, 310.0);
+                    tedacuen ((yorl.contador_ataques % 2) == 0 && largorl(murcielagos) < 6) {
+                        empujarl(murcielagos, Murcielagorl(yorl.x, yorl.y - 8.0));
+                        empujarl(flotantes, TextoFlotante("¡A POR EL, MURCIELAGORL!", tx_f, yorl.y - 14.0, 215, 130, 255));
+                    } sinorl {
+                        empujarl(flotantes, TextoFlotante("¡TE VOY A CHUPAR EL FISTRO!", tx_f, yorl.y - 14.0, 255, 95, 95));
+                    }
+                }
+            } sinorl tedacuen (yorl.estado == 1) {
+                // Pose invocando -> empieza teletransporte
+                tedacuen (yorl.estado_t <= 0) {
+                    yorl.estado = 2;
+                    yorl.estado_t = 24;
+                    cv_sfx(SFX_TELEPORT());
+                }
+            } sinorl tedacuen (yorl.estado == 2) {
+                // Fade out -> salta a otro punto
+                tedacuen (yorl.estado_t <= 0) {
+                    fistro nuevo = (yorl.punto_idx + 1 + cv_azar(0, 2)) % 4;
+                    yorl.punto_idx = nuevo;
+                    yorl.x = yorl.punto_x(nuevo);
+                    yorl.y = yorl.punto_y(nuevo);
+                    yorl.estado = 3;
+                    yorl.estado_t = 24;
+                }
+            } sinorl {
+                // Fade in -> vuelve a espera
+                tedacuen (yorl.estado_t <= 0) {
+                    yorl.estado = 0;
+                    yorl.estado_t = 44;
+                }
+            }
+        } sinorl {
+            // --- FASE 2: Brácula Pecador Alado (vuelo rápido + barrido + lluvia de fuego) ---
+            tedacuen (yorl.estado == 4) {
+                // Flota en lo alto persiguiendo horizontalmente antes de lluvia
+                fistro dx = jugador.centro_x() - yorl.centro_x();
+                tedacuen (dx > 6.0) { yorl.x = yorl.x + 1.9; }
+                sinorl tedacuen (dx < -6.0) { yorl.x = yorl.x - 1.9; }
+                yorl.x = clamp_dec(yorl.x, 36.0, 418.0);
+                yorl.y = 74.0 + a_decimarl((yorl.anim_t % 24) - 12) * 0.45;
+
+                tedacuen (yorl.estado_t <= 0) {
+                    yorl.estado = 5;
+                    yorl.estado_t = 34;
+                    yorl.disparar_abanico(jugador, proyectiles, 5);
+                    empujarl(flotantes, TextoFlotante("¡LLUVIA DE PECADORES!", yorl.x - 36.0, yorl.y - 12.0, 255, 175, 75));
+                }
+            } sinorl tedacuen (yorl.estado == 5) {
+                // Prepara barrido aéreo hacia Chiquito
+                tedacuen (yorl.estado_t <= 0) {
+                    yorl.estado = 6;
+                    yorl.estado_t = 52;
+                    yorl.objetivo_x = clamp_dec(jugador.x, 28.0, 396.0);
+                    yorl.objetivo_y = 164.0;
+                    cv_sfx(SFX_TELEPORT());
+                }
+            } sinorl {
+                // Barrido aéreo diagonal
+                fistro bdx = yorl.objetivo_x - yorl.x;
+                fistro bdy = yorl.objetivo_y - yorl.y;
+                yorl.x = clamp_dec(yorl.x + bdx * 0.09, 36.0, 418.0);
+                yorl.y = clamp_dec(yorl.y + bdy * 0.09, 64.0, 192.0);
+                tedacuen (yorl.estado_t <= 0) {
+                    yorl.estado = 4;
+                    yorl.estado_t = 58;
+                    tedacuen (largorl(murcielagos) < 5) {
+                        empujarl(murcielagos, Murcielagorl(yorl.x, yorl.y));
+                    }
+                }
+            }
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_bracula: enterorl) -> nadarl {
+        fistro frame = 0;
+        fistro flash = 0;
+
+        tedacuen (!yorl.activo) {
+            frame = 5;
+        } sinorl tedacuen (yorl.fase == 1) {
+            tedacuen (yorl.estado == 1) {
+                frame = 1;
+            } sinorl tedacuen (yorl.estado == 2 || yorl.estado == 3) {
+                frame = 2;
+                flash = 3;
+            } sinorl {
+                frame = 0;
+            }
+        } sinorl {
+            frame = 3 + ((yorl.anim_t / 8) % 2);
+        }
+
+        tedacuen (yorl.flash_t > 0) {
+            flash = 1;
+        }
+
+        fistro flip = yorl.dir > 0;
+        fistro dx = a_enterorl(yorl.x) - cam_x - 8;
+        fistro dy = a_enterorl(yorl.y) - 6;
+        cv_dibujar_sprite(spr_bracula, frame * 64, 0, 64, 72, dx, dy, flip, flash);
+    }
+}

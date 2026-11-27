@@ -1,0 +1,218 @@
+// ============================================================================
+// ChiquitoVania — Puente FFI nativo hacia registros MMIO de ChiquitoBoy
+// ============================================================================
+// Reemplaza a ffi.cqt (declaraciones externorl C11) al compilar con
+// `chiquito --target chpu` para ejecutar el juego sin modificar en ChiquitoBoy.
+// ============================================================================
+
+// --- Registros MMIO ChiquitoBoy (direcciones decimales) ---
+// SYS_FRAME_COUNT = 268435456 (0x1000_0000, R)
+// SYS_VSYNC       = 268435460 (0x1000_0004, W)
+// PAD_STATE       = 268435464 (0x1000_0008, R)
+// SYS_RNG         = 268435536 (0x1000_0050, R)
+// GFX_MODE        = 268435712 (0x1000_0100, W: 1 = 480x270 Direct 2D)
+// GFX_ARG0..ARG8  = 268435716..268435748 (0x1000_0104..0x1000_0124, W)
+// GFX_CMD         = 268435760 (0x1000_0130, W: 1=CLEAR, 2=RECT, 3=SPRITE, 4=TEXT)
+// APU_SFX_PRESET  = 268435776 (0x1000_0140, W)
+// APU_BGM_MODE    = 268435780 (0x1000_0144, W)
+// PAD_EDGE        = 268435784 (0x1000_0148, R)
+//
+// MEM[0] = heap_ptr del runtime ChiquitoRL
+// MEM[4] = hud_heap_mark (marca temporal para liberar strings del HUD cada frame)
+
+pecador cv_init(titulo: textorl, ancho: enterorl, alto: enterorl, escala: enterorl) -> booleanorl {
+    escribir_mmio(268435712, 1);
+    escribir_mmio(4, 0);
+    taluegolucas sirl;
+}
+
+pecador cv_ventana_abierta() -> booleanorl {
+    taluegolucas sirl;
+}
+
+pecador cv_iniciar_frame() -> nadarl {
+    escribir_mmio(4, 0);
+}
+
+pecador cv_terminar_frame() -> nadarl {
+    fistro mark = leer_mmio(4);
+    tedacuen (mark > 0) {
+        escribir_mmio(0, mark);
+        escribir_mmio(4, 0);
+    }
+    escribir_mmio(268435460, 1);
+}
+
+pecador cv_cerrar() -> nadarl {
+}
+
+pecador cv_limpiar(r: enterorl, g: enterorl, b: enterorl) -> nadarl {
+    escribir_mmio(268435716, r);
+    escribir_mmio(268435720, g);
+    escribir_mmio(268435724, b);
+    escribir_mmio(268435760, 1);
+}
+
+pecador cv_rect(x: enterorl, y: enterorl, w: enterorl, h: enterorl, r: enterorl, g: enterorl, b: enterorl, a: enterorl) -> nadarl {
+    tedacuen (x == 0 && y == 0 && w == 480 && h == 34) {
+        escribir_mmio(4, leer_mmio(0));
+    }
+    escribir_mmio(268435716, x);
+    escribir_mmio(268435720, y);
+    escribir_mmio(268435724, w);
+    escribir_mmio(268435728, h);
+    escribir_mmio(268435732, r);
+    escribir_mmio(268435736, g);
+    escribir_mmio(268435740, b);
+    escribir_mmio(268435744, a);
+    escribir_mmio(268435760, 2);
+}
+
+pecador cv_cargar_sprite(ruta: textorl) -> enterorl {
+    tedacuen (ruta == "assets/chiquito.png") { taluegolucas 0; }
+    tedacuen (ruta == "assets/enemies.png") { taluegolucas 1; }
+    tedacuen (ruta == "assets/bracula.png") { taluegolucas 2; }
+    tedacuen (ruta == "assets/tiles.png") { taluegolucas 3; }
+    tedacuen (ruta == "assets/bg_moon.png") { taluegolucas 4; }
+    tedacuen (ruta == "assets/mereterica.png") { taluegolucas 5; }
+    taluegolucas 0;
+}
+
+pecador cv_dibujar_sprite(id: enterorl, sx: enterorl, sy: enterorl, sw: enterorl, sh: enterorl, dx: enterorl, dy: enterorl, flip_x: booleanorl, flash: enterorl) -> nadarl {
+    fistro fx = 0;
+    tedacuen (flip_x) {
+        fx = 1;
+    }
+    escribir_mmio(268435716, id);
+    escribir_mmio(268435720, sx);
+    escribir_mmio(268435724, sy);
+    escribir_mmio(268435728, sw);
+    escribir_mmio(268435732, sh);
+    escribir_mmio(268435736, dx);
+    escribir_mmio(268435740, dy);
+    escribir_mmio(268435744, fx);
+    escribir_mmio(268435748, flash);
+    escribir_mmio(268435760, 3);
+}
+
+pecador cv_texto(texto: textorl, x: enterorl, y: enterorl, escala: enterorl, r: enterorl, g: enterorl, b: enterorl) -> nadarl {
+    escribir_mmio(268435716, x);
+    escribir_mmio(268435720, y);
+    escribir_mmio(268435724, escala);
+    escribir_mmio(268435728, r);
+    escribir_mmio(268435732, g);
+    escribir_mmio(268435736, b);
+    escribir_mmio(268435760, 4);
+    jarl(texto);
+}
+
+pecador _pad_bit_activo(estado: enterorl, mask: enterorl) -> booleanorl {
+    taluegolucas (estado / mask) % 2 != 0;
+}
+
+pecador _leer_tecla_en(estado: enterorl, codigo: enterorl) -> booleanorl {
+    tedacuen (codigo == 1) { taluegolucas _pad_bit_activo(estado, 4); }
+    tedacuen (codigo == 2) { taluegolucas _pad_bit_activo(estado, 8); }
+    tedacuen (codigo == 3) { taluegolucas _pad_bit_activo(estado, 1); }
+    tedacuen (codigo == 4) { taluegolucas _pad_bit_activo(estado, 2); }
+    tedacuen (codigo == 5) { taluegolucas _pad_bit_activo(estado, 16); }
+    tedacuen (codigo == 6) { taluegolucas _pad_bit_activo(estado, 32); }
+    tedacuen (codigo == 7) { taluegolucas _pad_bit_activo(estado, 128); }
+    tedacuen (codigo == 8) {
+        taluegolucas _pad_bit_activo(estado, 64) || _pad_bit_activo(estado, 16);
+    }
+    taluegolucas norl;
+}
+
+pecador cv_tecla(codigo: enterorl) -> booleanorl {
+    taluegolucas _leer_tecla_en(leer_mmio(268435464), codigo);
+}
+
+pecador cv_tecla_pulsada(codigo: enterorl) -> booleanorl {
+    taluegolucas _leer_tecla_en(leer_mmio(268435784), codigo);
+}
+
+pecador cv_sfx(id: enterorl) -> nadarl {
+    escribir_mmio(268435776, id);
+}
+
+pecador cv_musica_modo(modo: enterorl) -> nadarl {
+    escribir_mmio(268435780, modo);
+}
+
+pecador cv_azar(min_val: enterorl, max_val: enterorl) -> enterorl {
+    fistro lo = min_val;
+    fistro hi = max_val;
+    tedacuen (lo > hi) {
+        fistro tmp = lo;
+        lo = hi;
+        hi = tmp;
+    }
+    tedacuen (lo == hi) {
+        taluegolucas lo;
+    }
+    fistro r = leer_mmio(268435536) / 65536;
+    tedacuen (r < 0) {
+        r = 0 - r;
+    }
+    fistro span = hi - lo + 1;
+    taluegolucas lo + (r % span);
+}
+
+// --- Constantes de pantalla ---
+pecador PANTALLA_W() -> enterorl { taluegolucas 480; }
+pecador PANTALLA_H() -> enterorl { taluegolucas 270; }
+pecador HUD_H() -> enterorl { taluegolucas 34; }
+
+// --- Constantes de teclado ---
+pecador TECLA_IZQ() -> enterorl { taluegolucas 1; }
+pecador TECLA_DER() -> enterorl { taluegolucas 2; }
+pecador TECLA_ARR() -> enterorl { taluegolucas 3; }
+pecador TECLA_ABA() -> enterorl { taluegolucas 4; }
+pecador TECLA_SALTO() -> enterorl { taluegolucas 5; }
+pecador TECLA_ATAQUE() -> enterorl { taluegolucas 6; }
+pecador TECLA_ESPECIAL() -> enterorl { taluegolucas 7; }
+pecador TECLA_START() -> enterorl { taluegolucas 8; }
+pecador TECLA_PAUSA() -> enterorl { taluegolucas 9; }
+pecador TECLA_MUTE() -> enterorl { taluegolucas 10; }
+
+// --- Constantes de SFX ---
+pecador SFX_LATIGO() -> enterorl { taluegolucas 1; }
+pecador SFX_SALTO() -> enterorl { taluegolucas 2; }
+pecador SFX_GOLPE() -> enterorl { taluegolucas 3; }
+pecador SFX_DANO() -> enterorl { taluegolucas 4; }
+pecador SFX_FUEGO() -> enterorl { taluegolucas 5; }
+pecador SFX_TELEPORT() -> enterorl { taluegolucas 6; }
+pecador SFX_CURA() -> enterorl { taluegolucas 7; }
+pecador SFX_JARL() -> enterorl { taluegolucas 8; }
+pecador SFX_VICTORIA() -> enterorl { taluegolucas 9; }
+pecador SFX_GAMEOVER() -> enterorl { taluegolucas 10; }
+
+// --- Utilidades matemáticas ---
+pecador abs_dec(v: decimarl) -> decimarl {
+    tedacuen (v < 0.0) {
+        taluegolucas -v;
+    }
+    taluegolucas v;
+}
+
+pecador clamp_dec(v: decimarl, min_v: decimarl, max_v: decimarl) -> decimarl {
+    tedacuen (v < min_v) { taluegolucas min_v; }
+    tedacuen (v > max_v) { taluegolucas max_v; }
+    taluegolucas v;
+}
+
+pecador max_ent(a: enterorl, b: enterorl) -> enterorl {
+    tedacuen (a > b) { taluegolucas a; }
+    taluegolucas b;
+}
+
+pecador min_ent(a: enterorl, b: enterorl) -> enterorl {
+    tedacuen (a < b) { taluegolucas a; }
+    taluegolucas b;
+}
+
+pecador caja_choca(ax: decimarl, ay: decimarl, aw: decimarl, ah: decimarl,
+                   bx: decimarl, by: decimarl, bw: decimarl, bh: decimarl) -> booleanorl {
+    taluegolucas ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}

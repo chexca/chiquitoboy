@@ -1,0 +1,212 @@
+// ============================================================================
+// ChiquitoVania — El Héroe: Chiquito de la Calzada (condemor Chiquito paparl Entidad)
+// Sprite 32x36 estilo Chiquitazo cabezón con Guantazo y Onda ¡Jarl! --
+// ============================================================================
+
+condemor Chiquito paparl Entidad {
+    jarl_energia: enterorl;
+    jarl_max: enterorl;
+    ataque_t: enterorl;
+    ataque_cd: enterorl;
+    especial_cd: enterorl;
+    coyote_t: enterorl;
+    salto_buf_t: enterorl;
+    hurt_t: enterorl;
+    puntos: enterorl;
+    ataque_ya_golpeo: booleanorl;
+
+    parirl(yorl, x: decimarl, y: decimarl) {
+        paparl.parirl(x, y, 14.0, 28.0, 100);
+        yorl.jarl_energia = 100;
+        yorl.jarl_max = 100;
+        yorl.ataque_t = 0;
+        yorl.ataque_cd = 0;
+        yorl.especial_cd = 0;
+        yorl.coyote_t = 0;
+        yorl.salto_buf_t = 0;
+        yorl.hurt_t = 0;
+        yorl.puntos = 0;
+        yorl.ataque_ya_golpeo = norl;
+    }
+
+    pecador curar(yorl, vida_add: enterorl, jarl_add: enterorl) -> nadarl {
+        yorl.vida = min_ent(yorl.vida_max, yorl.vida + vida_add);
+        yorl.jarl_energia = min_ent(yorl.jarl_max, yorl.jarl_energia + jarl_add);
+    }
+
+    pecador recibir_golpe_fistro(yorl, dano: enterorl, dir_empuje: enterorl) -> booleanorl {
+        tedacuen (yorl.invuln_t > 0 || !yorl.activo) {
+            taluegolucas norl;
+        }
+        fistro golpeado = paparl.recibir_dano(dano);
+        tedacuen (golpeado) {
+            yorl.invuln_t = 65;
+            yorl.hurt_t = 16;
+            yorl.vx = a_decimarl(dir_empuje) * 3.0;
+            yorl.vy = -3.8;
+            yorl.en_suelo = norl;
+            cv_sfx(SFX_DANO());
+        }
+        taluegolucas golpeado;
+    }
+
+    pecador hitbox_ataque_x(yorl) -> decimarl {
+        tedacuen (yorl.dir >= 0) {
+            taluegolucas yorl.x + yorl.w - 2.0;
+        }
+        taluegolucas yorl.x - 32.0;
+    }
+
+    pecador hitbox_ataque_y(yorl) -> decimarl {
+        taluegolucas yorl.y + 4.0;
+    }
+
+    pecador hitbox_ataque_w(yorl) -> decimarl {
+        taluegolucas 34.0;
+    }
+
+    pecador hitbox_ataque_h(yorl) -> decimarl {
+        taluegolucas 18.0;
+    }
+
+    pecador ataque_activo(yorl) -> booleanorl {
+        taluegolucas yorl.ataque_t >= 5 && yorl.ataque_t <= 14;
+    }
+
+    pecador frase_ataque(yorl) -> textorl {
+        fistro r = cv_azar(0, 4);
+        tedacuen (r == 0) { taluegolucas "¡FISTRO!"; }
+        tedacuen (r == 1) { taluegolucas "¡AL ATAQUERL!"; }
+        tedacuen (r == 2) { taluegolucas "¡PECADOR!"; }
+        tedacuen (r == 3) { taluegolucas "¡TORPEDO!"; }
+        taluegolucas "¡JARL!";
+    }
+
+    pecador actualizar_control(yorl, proyectiles: [Proyectil], flotantes: [TextoFlotante]) -> nadarl {
+        yorl.tick_base();
+
+        // Regeneración suave de Fistro-Power
+        tedacuen ((yorl.anim_t % 18) == 0 && yorl.jarl_energia < yorl.jarl_max) {
+            yorl.jarl_energia = yorl.jarl_energia + 1;
+        }
+
+        tedacuen (yorl.ataque_t > 0) { yorl.ataque_t = yorl.ataque_t - 1; }
+        tedacuen (yorl.ataque_cd > 0) { yorl.ataque_cd = yorl.ataque_cd - 1; }
+        tedacuen (yorl.especial_cd > 0) { yorl.especial_cd = yorl.especial_cd - 1; }
+        tedacuen (yorl.hurt_t > 0) { yorl.hurt_t = yorl.hurt_t - 1; }
+
+        tedacuen (yorl.en_suelo) {
+            yorl.coyote_t = 7;
+        } sinorl tedacuen (yorl.coyote_t > 0) {
+            yorl.coyote_t = yorl.coyote_t - 1;
+        }
+
+        tedacuen (cv_tecla_pulsada(TECLA_SALTO())) {
+            yorl.salto_buf_t = 7;
+        } sinorl tedacuen (yorl.salto_buf_t > 0) {
+            yorl.salto_buf_t = yorl.salto_buf_t - 1;
+        }
+
+        // Movimiento horizontal (bloqueado brevemente en knockback)
+        tedacuen (yorl.hurt_t <= 0) {
+            fistro mover = 0.0;
+            tedacuen (cv_tecla(TECLA_IZQ())) {
+                mover = mover - 1.0;
+                yorl.dir = -1;
+            }
+            tedacuen (cv_tecla(TECLA_DER())) {
+                mover = mover + 1.0;
+                yorl.dir = 1;
+            }
+            fistro vel = 2.45;
+            tedacuen (yorl.ataque_t > 0 && yorl.en_suelo) {
+                vel = 0.8;
+            }
+            yorl.vx = mover * vel;
+
+            // Salto con coyote-time y buffer
+            tedacuen (yorl.salto_buf_t > 0 && yorl.coyote_t > 0) {
+                yorl.vy = -6.7;
+                yorl.en_suelo = norl;
+                yorl.coyote_t = 0;
+                yorl.salto_buf_t = 0;
+                cv_sfx(SFX_SALTO());
+            }
+
+            // Salto variable al soltar la tecla
+            tedacuen (!cv_tecla(TECLA_SALTO()) && yorl.vy < -2.6) {
+                yorl.vy = yorl.vy * 0.82;
+            }
+
+            // Ataque melee: Guantazo / Látigo de la Pradera
+            tedacuen (cv_tecla_pulsada(TECLA_ATAQUE()) && yorl.ataque_cd <= 0) {
+                yorl.ataque_t = 16;
+                yorl.ataque_cd = 20;
+                yorl.ataque_ya_golpeo = norl;
+                cv_sfx(SFX_LATIGO());
+                tedacuen (cv_azar(0, 2) == 0) {
+                    empujarl(flotantes, TextoFlotante(yorl.frase_ataque(), yorl.x - 6.0, yorl.y - 10.0, 255, 224, 110));
+                }
+            }
+
+            // Ataque especial: Onda "¡Jarl!"
+            tedacuen (cv_tecla_pulsada(TECLA_ESPECIAL()) && yorl.especial_cd <= 0 && yorl.jarl_energia >= 25) {
+                yorl.jarl_energia = yorl.jarl_energia - 25;
+                yorl.ataque_t = 14;
+                yorl.especial_cd = 26;
+                fistro px = yorl.x + 12.0;
+                tedacuen (yorl.dir < 0) { px = yorl.x - 10.0; }
+                fistro pvx = a_decimarl(yorl.dir) * 5.2;
+                empujarl(proyectiles, Proyectil(px, yorl.y + 8.0, pvx, 0.0, 0, sirl, 24));
+                empujarl(flotantes, TextoFlotante("¡ONDA JARL!", yorl.x - 10.0, yorl.y - 12.0, 130, 235, 255));
+                cv_sfx(SFX_JARL());
+            }
+        }
+
+        // Gravedad
+        yorl.vy = yorl.vy + 0.34;
+        tedacuen (yorl.vy > 7.5) {
+            yorl.vy = 7.5;
+        }
+    }
+
+    pecador dibujar(yorl, cam_x: enterorl, spr_chiquito: enterorl, spr_tiles: enterorl) -> nadarl {
+        tedacuen (!yorl.activo) { taluegolucas; }
+
+        fistro frame = 0;
+        tedacuen (yorl.hurt_t > 0) {
+            frame = 5;
+        } sinorl tedacuen (yorl.ataque_t > 0) {
+            frame = 4;
+        } sinorl tedacuen (!yorl.en_suelo) {
+            frame = 3;
+        } sinorl tedacuen (abs_dec(yorl.vx) > 0.2) {
+            frame = 1 + ((yorl.anim_t / 8) % 2);
+        } sinorl {
+            frame = 0;
+        }
+
+        fistro flash = 0;
+        tedacuen (yorl.flash_t > 0) {
+            flash = 1;
+        } sinorl tedacuen (yorl.invuln_t > 0 && ((yorl.invuln_t / 4) % 2) == 0) {
+            flash = 3;
+        }
+
+        fistro flip = yorl.dir < 0;
+        fistro dx = a_enterorl(yorl.x) - cam_x - 9;
+        fistro dy = a_enterorl(yorl.y) - 8;
+        cv_dibujar_sprite(spr_chiquito, frame * 32, 0, 32, 36, dx, dy, flip, flash);
+
+        // Efecto visual del latigazo/guantazo de la pradera durante el ataque activo
+        tedacuen (yorl.ataque_activo()) {
+            fistro hx = a_enterorl(yorl.hitbox_ataque_x()) - cam_x;
+            fistro hy = a_enterorl(yorl.hitbox_ataque_y()) + 5;
+            cv_rect(hx, hy, 32, 4, 255, 230, 120, 220);
+            cv_rect(hx, hy + 1, 32, 2, 255, 255, 255, 255);
+            fistro punta_x = hx + 22;
+            tedacuen (yorl.dir < 0) { punta_x = hx - 4; }
+            cv_dibujar_sprite(spr_tiles, 160, 0, 16, 16, punta_x, hy - 6, flip, 0);
+        }
+    }
+}
